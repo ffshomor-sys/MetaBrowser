@@ -16,8 +16,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
       - name: Build Debug APK
         run: gradle assembleDebug
       - name: Upload APK
@@ -25,4 +23,3 @@ jobs:
         with:
           name: Secure-Meta-Browser-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-
