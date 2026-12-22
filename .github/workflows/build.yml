@@ -11,13 +11,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip Project
         run: unzip -o MetaBrowser.zip
+      - name: Update Gradle Compatibility
+        run: |
+          sed -i "s/8.2.2/8.7.3/g" build.gradle
+          sed -i "s/compileSdk 34/compileSdk 35/g" app/build.gradle
+          sed -i "s/targetSdk 34/targetSdk 35/g" app/build.gradle
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: gradle assembleDebug --stacktrace
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
