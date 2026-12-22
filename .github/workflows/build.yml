@@ -11,11 +11,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip Project
         run: unzip -o MetaBrowser.zip
-      - name: Fix Layout Padding & Auto Load
+      - name: Fix Layout & Auto Load
         run: |
-          sed -i 's/android:padding="6dp"/android:paddingTop="38dp" android:paddingBottom="6dp" android:paddingHorizontal="6dp"/g' app/src/main/res/layout/activity_main.xml
-          sed -i 's/android:layout_weight="1.2"/android:layout_weight="1.5" android:minWidth="85dp"/g' app/src/main/res/layout/activity_main.xml
-          sed -i 's/applyCountryProfile("Italy");/applyCountryProfile("Italy"); loadUrlWithHeaders("https:\/\/https://instagram.com\/accounts\/login\/");/g' app/src/main/java/com/secure/metabrowser/MainActivity.java
+          python3 -c '
+          with open("app/src/main/res/layout/activity_main.xml", "r") as f:
+              xml = f.read()
+          xml = xml.replace("android:padding=\"6dp\"", "android:paddingTop=\"42dp\" android:paddingBottom=\"6dp\" android:paddingLeft=\"6dp\" android:paddingRight=\"6dp\"")
+          xml = xml.replace("android:layout_weight=\"1.2\"", "android:layout_weight=\"1.5\" android:minWidth=\"85dp\"")
+          with open("app/src/main/res/layout/activity_main.xml", "w") as f:
+              f.write(xml)
+          with open("app/src/main/java/com/secure/metabrowser/MainActivity.java", "r") as f:
+              java = f.read()
+          java = java.replace("applyCountryProfile(\"Italy\");", "applyCountryProfile(\"Italy\"); loadUrlWithHeaders(\"https://instagram.com\");")
+          with open("app/src/main/java/com/secure/metabrowser/MainActivity.java", "w") as f:
+              f.write(java)
+          '
       - name: Configure Gradle & Properties
         run: |
           echo "android.useAndroidX=true" > gradle.properties
