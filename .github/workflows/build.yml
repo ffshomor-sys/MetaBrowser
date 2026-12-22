@@ -11,6 +11,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip Project
         run: unzip -o MetaBrowser.zip
+      - name: Fix Layout Padding & Auto Load
+        run: |
+          sed -i 's/android:padding="6dp"/android:paddingTop="38dp" android:paddingBottom="6dp" android:paddingHorizontal="6dp"/g' app/src/main/res/layout/activity_main.xml
+          sed -i 's/android:layout_weight="1.2"/android:layout_weight="1.5" android:minWidth="85dp"/g' app/src/main/res/layout/activity_main.xml
+          sed -i 's/applyCountryProfile("Italy");/applyCountryProfile("Italy"); loadUrlWithHeaders("https:\/\/https://instagram.com\/accounts\/login\/");/g' app/src/main/java/com/secure/metabrowser/MainActivity.java
       - name: Configure Gradle & Properties
         run: |
           echo "android.useAndroidX=true" > gradle.properties
