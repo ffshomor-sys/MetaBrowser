@@ -1,47 +1,809 @@
-name: Build Android APK
+name: Build MetaBrowser APK
+
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Unzip Project
-        run: unzip -o MetaBrowser.zip
-      - name: Fix Layout & Auto Load
-        run: |
-          python3 -c '
-          with open("app/src/main/res/layout/activity_main.xml", "r") as f:
-              xml = f.read()
-          xml = xml.replace("android:padding=\"6dp\"", "android:paddingTop=\"42dp\" android:paddingBottom=\"6dp\" android:paddingLeft=\"6dp\" android:paddingRight=\"6dp\"")
-          xml = xml.replace("android:layout_weight=\"1.2\"", "android:layout_weight=\"1.5\" android:minWidth=\"85dp\"")
-          with open("app/src/main/res/layout/activity_main.xml", "w") as f:
-              f.write(xml)
-          with open("app/src/main/java/com/secure/metabrowser/MainActivity.java", "r") as f:
-              java = f.read()
-          java = java.replace("applyCountryProfile(\"Italy\");", "applyCountryProfile(\"Italy\"); loadUrlWithHeaders(\"https://instagram.com\");")
-          with open("app/src/main/java/com/secure/metabrowser/MainActivity.java", "w") as f:
-              f.write(java)
-          '
-      - name: Configure Gradle & Properties
-        run: |
-          echo "android.useAndroidX=true" > gradle.properties
-          echo "org.gradle.jvmargs=-Xmx2048m" >> gradle.properties
-          sed -i "s/8.2.2/8.7.3/g" build.gradle
-          sed -i "s/compileSdk 34/compileSdk 35/g" app/build.gradle
-          sed -i "s/targetSdk 34/targetSdk 35/g" app/build.gradle
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
+          distribution: temurin
           java-version: '17'
-          distribution: 'temurin'
+
+      - name: Setup Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Unzip MetaBrowser project
+        run: |
+          unzip -o MetaBrowser.zip
+          mkdir -p app/src/main/res/layout app/src/main/java/com/secure/metabrowser
+
+      - name: Overwrite activity_main.xml
+        run: |
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="#0D0D0D"
+              android:orientation="vertical">
+
+              <LinearLayout
+                  android:id="@+id/topBar"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:background="#161616"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingStart="6dp"
+                  android:paddingTop="42dp"
+                  android:paddingEnd="6dp"
+                  android:paddingBottom="6dp">
+
+                  <Spinner
+                      android:id="@+id/countrySpinner"
+                      android:layout_width="86dp"
+                      android:layout_height="34dp"
+                      android:backgroundTint="#FFFFFF"
+                      android:popupBackground="#1E1E1E"
+                      android:spinnerMode="dropdown" />
+
+                  <Button
+                      android:id="@+id/btnProxy"
+                      android:layout_width="0dp"
+                      android:layout_height="34dp"
+                      android:layout_marginStart="3dp"
+                      android:layout_weight="1"
+                      android:background="#262626"
+                      android:backgroundTint="#262626"
+                      android:ellipsize="none"
+                      android:minWidth="0dp"
+                      android:minHeight="0dp"
+                      android:paddingStart="2dp"
+                      android:paddingTop="0dp"
+                      android:paddingEnd="2dp"
+                      android:paddingBottom="0dp"
+                      android:singleLine="true"
+                      android:text="PROXY"
+                      android:textColor="#FFFFFF"
+                      android:textSize="9.5sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnIp"
+                      android:layout_width="0dp"
+                      android:layout_height="34dp"
+                      android:layout_marginStart="3dp"
+                      android:layout_weight="1"
+                      android:background="#262626"
+                      android:backgroundTint="#262626"
+                      android:ellipsize="none"
+                      android:minWidth="0dp"
+                      android:minHeight="0dp"
+                      android:paddingStart="2dp"
+                      android:paddingTop="0dp"
+                      android:paddingEnd="2dp"
+                      android:paddingBottom="0dp"
+                      android:singleLine="true"
+                      android:text="IP"
+                      android:textColor="#FFFFFF"
+                      android:textSize="9.5sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnCookie"
+                      android:layout_width="0dp"
+                      android:layout_height="34dp"
+                      android:layout_marginStart="3dp"
+                      android:layout_weight="1"
+                      android:background="#262626"
+                      android:backgroundTint="#262626"
+                      android:ellipsize="none"
+                      android:minWidth="0dp"
+                      android:minHeight="0dp"
+                      android:paddingStart="2dp"
+                      android:paddingTop="0dp"
+                      android:paddingEnd="2dp"
+                      android:paddingBottom="0dp"
+                      android:singleLine="true"
+                      android:text="COOKIE"
+                      android:textColor="#FFFFFF"
+                      android:textSize="9.5sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnIg"
+                      android:layout_width="0dp"
+                      android:layout_height="34dp"
+                      android:layout_marginStart="3dp"
+                      android:layout_weight="1"
+                      android:background="#8E24AA"
+                      android:backgroundTint="#8E24AA"
+                      android:ellipsize="none"
+                      android:minWidth="0dp"
+                      android:minHeight="0dp"
+                      android:paddingStart="2dp"
+                      android:paddingTop="0dp"
+                      android:paddingEnd="2dp"
+                      android:paddingBottom="0dp"
+                      android:singleLine="true"
+                      android:text="IG"
+                      android:textColor="#FFFFFF"
+                      android:textSize="9.5sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnWipe"
+                      android:layout_width="0dp"
+                      android:layout_height="34dp"
+                      android:layout_marginStart="3dp"
+                      android:layout_weight="1"
+                      android:background="#B71C1C"
+                      android:backgroundTint="#B71C1C"
+                      android:ellipsize="none"
+                      android:minWidth="0dp"
+                      android:minHeight="0dp"
+                      android:paddingStart="2dp"
+                      android:paddingTop="0dp"
+                      android:paddingEnd="2dp"
+                      android:paddingBottom="0dp"
+                      android:singleLine="true"
+                      android:text="WIPE"
+                      android:textColor="#FFFFFF"
+                      android:textSize="9.5sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <TextView
+                  android:id="@+id/txtStatus"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:background="#121212"
+                  android:ellipsize="end"
+                  android:paddingStart="8dp"
+                  android:paddingTop="4dp"
+                  android:paddingEnd="8dp"
+                  android:paddingBottom="4dp"
+                  android:singleLine="true"
+                  android:text="Initializing..."
+                  android:textColor="#00E676"
+                  android:textSize="11sp" />
+
+              <WebView
+                  android:id="@+id/webView"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1" />
+
+          </LinearLayout>
+          EOF
+
+      - name: Overwrite MainActivity.java
+        run: |
+          cat << 'EOF' > app/src/main/java/com/secure/metabrowser/MainActivity.java
+          package com.secure.metabrowser;
+
+          import android.annotation.SuppressLint;
+          import android.content.ClipData;
+          import android.content.ClipboardManager;
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.graphics.Bitmap;
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.util.TypedValue;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.webkit.CookieManager;
+          import android.webkit.HttpAuthHandler;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebStorage;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.AdapterView;
+          import android.widget.ArrayAdapter;
+          import android.widget.Button;
+          import android.widget.EditText;
+          import android.widget.Spinner;
+          import android.widget.TextView;
+          import android.widget.Toast;
+
+          import androidx.annotation.NonNull;
+          import androidx.annotation.Nullable;
+          import androidx.appcompat.app.AlertDialog;
+          import androidx.appcompat.app.AppCompatActivity;
+          import androidx.webkit.ProxyConfig;
+          import androidx.webkit.ProxyController;
+          import androidx.webkit.WebViewFeature;
+
+          import java.util.HashMap;
+          import java.util.Map;
+          import java.util.Random;
+          import java.util.TimeZone;
+          import java.util.concurrent.Executor;
+          import java.util.concurrent.Executors;
+
+          public class MainActivity extends AppCompatActivity {
+
+              private static final String PREFS_NAME = "MetaBrowserPrefs";
+              private static final String KEY_COUNTRY_INDEX = "selected_country_index";
+              private static final String IG_LOGIN_URL = "https://www.instagram.com/accounts/login/";
+              private static final String WHOER_URL = "https://whoer.net";
+
+              private static final String[] COUNTRIES = {
+                      "Italy", "USA", "UK", "Germany", "France", "Spain", "Canada", "Custom"
+              };
+
+              private static final String[] USER_AGENTS = {
+                      "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.200 Mobile Safari/537.36",
+                      "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.6723.107 Mobile Safari/537.36",
+                      "Mozilla/5.0 (Linux; Android 13; SM-G998B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.6668.100 Mobile Safari/537.36",
+                      "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.135 Mobile Safari/537.36",
+                      "Mozilla/5.0 (Linux; Android 13; 2210132G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.6613.146 Mobile Safari/537.36"
+              };
+
+              private WebView webView;
+              private Spinner countrySpinner;
+              private TextView txtStatus;
+              private SharedPreferences prefs;
+              private final Executor proxyExecutor = Executors.newSingleThreadExecutor();
+              private final Random random = new Random();
+
+              private String currentCountry = "Italy";
+              private String currentTimezone = "Europe/Rome";
+              private String currentAcceptLanguage = "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7";
+              private String currentPrimaryLang = "it-IT";
+              private String currentUserAgent = USER_AGENTS[0];
+              private String activeProxyDisplay = "Direct";
+              private String proxyUser = "";
+              private String proxyPass = "";
+              private int authRetryCount = 0;
+
+              private int canvasNoiseR = 1;
+              private int canvasNoiseG = -1;
+              private int canvasNoiseB = 1;
+              private boolean initialLoadTriggered = false;
+
+              @SuppressLint("SetJavaScriptEnabled")
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  setContentView(R.layout.activity_main);
+
+                  if (getSupportActionBar() != null) {
+                      getSupportActionBar().hide();
+                  }
+
+                  prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+
+                  countrySpinner = findViewById(R.id.countrySpinner);
+                  txtStatus = findViewById(R.id.txtStatus);
+                  webView = findViewById(R.id.webView);
+
+                  Button btnProxy = findViewById(R.id.btnProxy);
+                  Button btnIp = findViewById(R.id.btnIp);
+                  Button btnCookie = findViewById(R.id.btnCookie);
+                  Button btnIg = findViewById(R.id.btnIg);
+                  Button btnWipe = findViewById(R.id.btnWipe);
+
+                  randomizeFingerprint();
+                  setupWebView();
+                  setupCountrySpinner();
+
+                  btnProxy.setOnClickListener(v -> showProxyDialog());
+                  btnIp.setOnClickListener(v -> {
+                      txtStatus.setText("Loading IP Check (whoer.net)...");
+                      loadUrlWithHeaders(WHOER_URL);
+                  });
+                  btnCookie.setOnClickListener(v -> copyInstagramCookies());
+                  btnIg.setOnClickListener(v -> {
+                      txtStatus.setText("Loading Instagram...");
+                      loadUrlWithHeaders(IG_LOGIN_URL);
+                  });
+                  btnWipe.setOnClickListener(v -> wipeAllDataAndReload());
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private void setupWebView() {
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setDatabaseEnabled(true);
+                  settings.setUseWideViewPort(true);
+                  settings.setLoadWithOverviewMode(true);
+                  settings.setBuiltInZoomControls(true);
+                  settings.setDisplayZoomControls(false);
+                  settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+                  settings.setUserAgentString(currentUserAgent);
+
+                  CookieManager cookieManager = CookieManager.getInstance();
+                  cookieManager.setAcceptCookie(true);
+                  cookieManager.setAcceptThirdPartyCookies(webView, true);
+
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                          super.onPageStarted(view, url, favicon);
+                          authRetryCount = 0;
+                          injectSpoofScripts(view);
+                          updateStatus();
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView view, String url) {
+                          super.onPageFinished(view, url);
+                          injectSpoofScripts(view);
+                          CookieManager.getInstance().flush();
+                          updateStatus();
+                      }
+
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          return false;
+                      }
+
+                      @Override
+                      public void onReceivedHttpAuthRequest(WebView view, HttpAuthHandler handler, String host, String realm) {
+                          if (proxyUser != null && !proxyUser.isEmpty() && authRetryCount < 3) {
+                              authRetryCount++;
+                              handler.proceed(proxyUser, proxyPass != null ? proxyPass : "");
+                          } else {
+                              super.onReceivedHttpAuthRequest(view, handler, host, realm);
+                          }
+                      }
+                  });
+              }
+
+              private void setupCountrySpinner() {
+                  ArrayAdapter<String> adapter = new ArrayAdapter<String>(
+                          this, android.R.layout.simple_spinner_item, COUNTRIES) {
+                      @NonNull
+                      @Override
+                      public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+                          TextView tv = (TextView) super.getView(position, convertView, parent);
+                          tv.setTextColor(Color.WHITE);
+                          tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                          tv.setSingleLine(true);
+                          return tv;
+                      }
+
+                      @Override
+                      public View getDropDownView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+                          TextView tv = (TextView) super.getDropDownView(position, convertView, parent);
+                          tv.setTextColor(Color.WHITE);
+                          tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                          tv.setBackgroundColor(Color.parseColor("#1E1E1E"));
+                          tv.setPadding(24, 24, 24, 24);
+                          return tv;
+                      }
+                  };
+                  adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                  countrySpinner.setAdapter(adapter);
+
+                  int savedIdx = prefs.getInt(KEY_COUNTRY_INDEX, 0);
+                  if (savedIdx >= 0 && savedIdx < COUNTRIES.length) {
+                      countrySpinner.setSelection(savedIdx, false);
+                      applyCountryProfile(COUNTRIES[savedIdx]);
+                  }
+
+                  countrySpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                      @Override
+                      public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                          prefs.edit().putInt(KEY_COUNTRY_INDEX, position).apply();
+                          applyCountryProfile(COUNTRIES[position]);
+                          String savedProxy = prefs.getString("proxy_" + currentCountry, "");
+                          applyProxyString(savedProxy, () -> {
+                              if (!initialLoadTriggered) {
+                                  initialLoadTriggered = true;
+                                  loadUrlWithHeaders(IG_LOGIN_URL);
+                              } else {
+                                  String curUrl = webView.getUrl();
+                                  loadUrlWithHeaders((curUrl != null && !curUrl.isEmpty()) ? curUrl : IG_LOGIN_URL);
+                              }
+                          });
+                      }
+
+                      @Override
+                      public void onNothingSelected(AdapterView<?> parent) {
+                      }
+                  });
+
+                  String initialProxy = prefs.getString("proxy_" + currentCountry, "");
+                  applyProxyString(initialProxy, () -> {
+                      if (!initialLoadTriggered) {
+                          initialLoadTriggered = true;
+                          loadUrlWithHeaders(IG_LOGIN_URL);
+                      }
+                  });
+              }
+
+              private void applyCountryProfile(String country) {
+                  currentCountry = country;
+                  switch (country) {
+                      case "Italy":
+                          currentTimezone = "Europe/Rome";
+                          currentAcceptLanguage = "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7";
+                          currentPrimaryLang = "it-IT";
+                          break;
+                      case "USA":
+                          currentTimezone = "America/New_York";
+                          currentAcceptLanguage = "en-US,en;q=0.9";
+                          currentPrimaryLang = "en-US";
+                          break;
+                      case "UK":
+                          currentTimezone = "Europe/London";
+                          currentAcceptLanguage = "en-GB,en;q=0.9,en-US;q=0.8";
+                          currentPrimaryLang = "en-GB";
+                          break;
+                      case "Germany":
+                          currentTimezone = "Europe/Berlin";
+                          currentAcceptLanguage = "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7";
+                          currentPrimaryLang = "de-DE";
+                          break;
+                      case "France":
+                          currentTimezone = "Europe/Paris";
+                          currentAcceptLanguage = "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7";
+                          currentPrimaryLang = "fr-FR";
+                          break;
+                      case "Spain":
+                          currentTimezone = "Europe/Madrid";
+                          currentAcceptLanguage = "es-ES,es;q=0.9,en-US;q=0.8,en;q=0.7";
+                          currentPrimaryLang = "es-ES";
+                          break;
+                      case "Canada":
+                          currentTimezone = "America/Toronto";
+                          currentAcceptLanguage = "en-CA,en;q=0.9,fr-CA;q=0.8";
+                          currentPrimaryLang = "en-CA";
+                          break;
+                      case "Custom":
+                      default:
+                          currentTimezone = TimeZone.getDefault().getID();
+                          currentAcceptLanguage = "en-US,en;q=0.9";
+                          currentPrimaryLang = "en-US";
+                          break;
+                  }
+                  updateStatus();
+              }
+
+              private void showProxyDialog() {
+                  EditText input = new EditText(this);
+                  input.setHint("IP:Port:Username:Password");
+                  input.setSingleLine(true);
+                  input.setText(prefs.getString("proxy_" + currentCountry, ""));
+
+                  new AlertDialog.Builder(this)
+                          .setTitle("HTTP Proxy (" + currentCountry + ")")
+                          .setMessage("Enter proxy as IP:Port:Username:Password (or IP:Port)")
+                          .setView(input)
+                          .setPositiveButton("Connect", (dialog, which) -> {
+                              String proxyVal = input.getText().toString().trim();
+                              prefs.edit().putString("proxy_" + currentCountry, proxyVal).apply();
+                              applyProxyString(proxyVal, () -> {
+                                  String curUrl = webView.getUrl();
+                                  loadUrlWithHeaders((curUrl != null && !curUrl.isEmpty()) ? curUrl : IG_LOGIN_URL);
+                              });
+                          })
+                          .setNeutralButton("Clear", (dialog, which) -> {
+                              prefs.edit().remove("proxy_" + currentCountry).apply();
+                              applyProxyString("", () -> {
+                                  String curUrl = webView.getUrl();
+                                  loadUrlWithHeaders((curUrl != null && !curUrl.isEmpty()) ? curUrl : IG_LOGIN_URL);
+                              });
+                          })
+                          .setNegativeButton("Cancel", null)
+                          .show();
+              }
+
+              private void applyProxyString(String proxyStr, @Nullable Runnable onComplete) {
+                  String trimmed = proxyStr == null ? "" : proxyStr.trim();
+                  if (trimmed.isEmpty()) {
+                      proxyUser = "";
+                      proxyPass = "";
+                      activeProxyDisplay = "Direct";
+                      if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+                          ProxyController.getInstance().clearProxyOverride(proxyExecutor, () -> runOnUiThread(() -> {
+                              updateStatus();
+                              if (onComplete != null) onComplete.run();
+                          }));
+                      } else {
+                          updateStatus();
+                          if (onComplete != null) onComplete.run();
+                      }
+                      return;
+                  }
+
+                  String[] parts = trimmed.split(":", 4);
+                  if (parts.length < 2 || parts[0].trim().isEmpty() || parts[1].trim().isEmpty()) {
+                      Toast.makeText(this, "Invalid proxy format. Use IP:Port:User:Pass", Toast.LENGTH_SHORT).show();
+                      if (onComplete != null) onComplete.run();
+                      return;
+                  }
+
+                  String host = parts[0].trim();
+                  String port = parts[1].trim();
+                  proxyUser = parts.length >= 3 ? parts[2].trim() : "";
+                  proxyPass = parts.length >= 4 ? parts[3] : "";
+
+                  if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+                      ProxyConfig proxyConfig = new ProxyConfig.Builder()
+                              .addProxyRule("http://" + host + ":" + port)
+                              .build();
+                      ProxyController.getInstance().setProxyOverride(proxyConfig, proxyExecutor, () -> runOnUiThread(() -> {
+                          activeProxyDisplay = host + ":" + port;
+                          updateStatus();
+                          Toast.makeText(MainActivity.this, "Proxy active: " + activeProxyDisplay, Toast.LENGTH_SHORT).show();
+                          if (onComplete != null) onComplete.run();
+                      }));
+                  } else {
+                      activeProxyDisplay = "Unsupported";
+                      updateStatus();
+                      Toast.makeText(this, "ProxyController not supported on this WebView", Toast.LENGTH_SHORT).show();
+                      if (onComplete != null) onComplete.run();
+                  }
+              }
+
+              private void copyInstagramCookies() {
+                  CookieManager cm = CookieManager.getInstance();
+                  cm.flush();
+                  String cookies = cm.getCookie("https://www.instagram.com");
+                  if (cookies == null || cookies.trim().isEmpty()) {
+                      cookies = cm.getCookie("https://instagram.com");
+                  }
+                  if (cookies == null || cookies.trim().isEmpty()) {
+                      Toast.makeText(this, "No Instagram cookies found", Toast.LENGTH_SHORT).show();
+                      return;
+                  }
+                  ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                  if (clipboard != null) {
+                      clipboard.setPrimaryClip(ClipData.newPlainText("Instagram Cookies", cookies));
+                      Toast.makeText(this, "Instagram cookies copied to clipboard!", Toast.LENGTH_SHORT).show();
+                  }
+              }
+
+              private void wipeAllDataAndReload() {
+                  webView.stopLoading();
+                  webView.clearCache(true);
+                  webView.clearHistory();
+                  webView.clearFormData();
+                  webView.clearSslPreferences();
+                  WebStorage.getInstance().deleteAllData();
+
+                  CookieManager cm = CookieManager.getInstance();
+                  cm.removeAllCookies(value -> runOnUiThread(() -> {
+                      cm.flush();
+                      randomizeFingerprint();
+                      webView.getSettings().setUserAgentString(currentUserAgent);
+                      updateStatus();
+                      loadUrlWithHeaders(IG_LOGIN_URL);
+                      Toast.makeText(MainActivity.this, "Data wiped & identity randomized", Toast.LENGTH_SHORT).show();
+                  }));
+              }
+
+              private void randomizeFingerprint() {
+                  String nextUa = USER_AGENTS[random.nextInt(USER_AGENTS.length)];
+                  if (USER_AGENTS.length > 1 && nextUa.equals(currentUserAgent)) {
+                      nextUa = USER_AGENTS[(random.nextInt(USER_AGENTS.length - 1) + 1) % USER_AGENTS.length];
+                  }
+                  currentUserAgent = nextUa;
+                  canvasNoiseR = random.nextBoolean() ? (random.nextInt(2) + 1) : -(random.nextInt(2) + 1);
+                  canvasNoiseG = random.nextBoolean() ? (random.nextInt(2) + 1) : -(random.nextInt(2) + 1);
+                  canvasNoiseB = random.nextBoolean() ? (random.nextInt(2) + 1) : -(random.nextInt(2) + 1);
+              }
+
+              private void loadUrlWithHeaders(String url) {
+                  Map<String, String> headers = new HashMap<>();
+                  headers.put("Accept-Language", currentAcceptLanguage);
+                  webView.loadUrl(url, headers);
+              }
+
+              private void updateStatus() {
+                  txtStatus.setText(currentCountry + " | " + currentTimezone + " | Proxy: " + activeProxyDisplay);
+              }
+
+              private void injectSpoofScripts(WebView view) {
+                  int offsetMillis = TimeZone.getTimeZone(currentTimezone).getOffset(System.currentTimeMillis());
+                  int tzOffsetMinutes = -(offsetMillis / 60000);
+                  String safeTz = currentTimezone.replace("'", "");
+                  String safeLang = currentPrimaryLang.replace("'", "");
+
+                  String js = "(function() {"
+                          + "try { Object.defineProperty(Navigator.prototype, 'webdriver', { get: function() { return false; }, configurable: true }); } catch(e) {}"
+                          + "try { Object.defineProperty(navigator, 'webdriver', { get: function() { return false; }, configurable: true }); } catch(e) {}"
+                          + "try { if (!window.chrome) { Object.defineProperty(window, 'chrome', { value: { runtime: {}, app: { isInstalled: false }, csi: function(){}, loadTimes: function(){} }, writable: true, configurable: true }); } } catch(e) {}"
+                          + "try { var conn = { effectiveType: '4g', rtt: 50, downlink: 10, saveData: false, onchange: null, addEventListener: function(){}, removeEventListener: function(){} };"
+                          + "Object.defineProperty(Navigator.prototype, 'connection', { get: function() { return conn; }, configurable: true });"
+                          + "Object.defineProperty(navigator, 'connection', { get: function() { return conn; }, configurable: true }); } catch(e) {}"
+                          + "try { Object.defineProperty(Navigator.prototype, 'language', { get: function() { return '" + safeLang + "'; }, configurable: true });"
+                          + "Object.defineProperty(Navigator.prototype, 'languages', { get: function() { return ['" + safeLang + "', 'en-US', 'en']; }, configurable: true }); } catch(e) {}"
+                          + "try { var tz = '" + safeTz + "'; var tzOff = " + tzOffsetMinutes + ";"
+                          + "window.__metaTzValue = tz; window.__metaTzOffset = tzOff;"
+                          + "if (!window.__metaTzPatched) { window.__metaTzPatched = true;"
+                          + "var OrigDTF = Intl.DateTimeFormat; var OrigRO = Intl.DateTimeFormat.prototype.resolvedOptions;"
+                          + "Intl.DateTimeFormat = function(locales, options) {"
+                          + "  var opts = options ? Object.assign({}, options) : {};"
+                          + "  if (!opts.timeZone) { opts.timeZone = window.__metaTzValue; }"
+                          + "  try { return new OrigDTF(locales, opts); } catch(err) { return new OrigDTF(locales, options); }"
+                          + "};"
+                          + "Intl.DateTimeFormat.prototype = OrigDTF.prototype;"
+                          + "Intl.DateTimeFormat.supportedLocalesOf = OrigDTF.supportedLocalesOf;"
+                          + "Intl.DateTimeFormat.prototype.resolvedOptions = function() {"
+                          + "  var res = OrigRO.apply(this, arguments); res.timeZone = window.__metaTzValue; return res;"
+                          + "};"
+                          + "Date.prototype.getTimezoneOffset = function() { return window.__metaTzOffset; };"
+                          + "} } catch(e) {}"
+                          + "try { window.__metaNoise = [" + canvasNoiseR + "," + canvasNoiseG + "," + canvasNoiseB + "];"
+                          + "if (!window.__metaCanvasPatched) { window.__metaCanvasPatched = true;"
+                          + "var origToDataURL = HTMLCanvasElement.prototype.toDataURL;"
+                          + "var origToBlob = HTMLCanvasElement.prototype.toBlob;"
+                          + "var origGetImageData = CanvasRenderingContext2D.prototype.getImageData;"
+                          + "function applyCanvasNoise(canvas) {"
+                          + "  try { var w = canvas.width, h = canvas.height;"
+                          + "    if (w <= 0 || h <= 0 || w * h > 4000000) return canvas;"
+                          + "    var tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;"
+                          + "    var ctx = tmp.getContext('2d'); ctx.drawImage(canvas, 0, 0);"
+                          + "    var img = origGetImageData.call(ctx, 0, 0, w, h); var d = img.data; var n = window.__metaNoise;"
+                          + "    for (var i = 0; i < d.length; i += 4) {"
+                          + "      if (d[i + 3] > 0) {"
+                          + "        d[i] = Math.max(0, Math.min(255, d[i] + n[0]));"
+                          + "        d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n[1]));"
+                          + "        d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n[2]));"
+                          + "      }"
+                          + "    }"
+                          + "    ctx.putImageData(img, 0, 0); return tmp;"
+                          + "  } catch(e) { return canvas; }"
+                          + "}"
+                          + "HTMLCanvasElement.prototype.toDataURL = function() { return origToDataURL.apply(applyCanvasNoise(this), arguments); };"
+                          + "HTMLCanvasElement.prototype.toBlob = function() { return origToBlob.apply(applyCanvasNoise(this), arguments); };"
+                          + "CanvasRenderingContext2D.prototype.getImageData = function() {"
+                          + "  var img = origGetImageData.apply(this, arguments);"
+                          + "  try { var d = img.data; var n = window.__metaNoise;"
+                          + "    for (var i = 0; i < d.length; i += 4) {"
+                          + "      if (d[i + 3] > 0) {"
+                          + "        d[i] = Math.max(0, Math.min(255, d[i] + n[0]));"
+                          + "        d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n[1]));"
+                          + "        d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n[2]));"
+                          + "      }"
+                          + "    }"
+                          + "  } catch(e) {}"
+                          + "  return img;"
+                          + "};"
+                          + "} } catch(e) {}"
+                          + "try { var rtcProps = ['RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection', 'RTCDataChannel', 'RTCSessionDescription', 'RTCIceCandidate'];"
+                          + "for (var i = 0; i < rtcProps.length; i++) {"
+                          + "  try { Object.defineProperty(window, rtcProps[i], { get: function() { return undefined; }, set: function() {}, configurable: false }); }"
+                          + "  catch(e1) { try { window[rtcProps[i]] = undefined; } catch(e2) {} }"
+                          + "} } catch(e) {}"
+                          + "})();";
+
+                  view.evaluateJavascript(js, null);
+              }
+
+              @SuppressWarnings("deprecation")
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+          }
+          EOF
+
+      - name: Configure Gradle, AGP 8.7.3, and SDK 35
+        run: |
+          python3 - << 'EOF'
+          import os
+          import re
+
+          # 1. Configure gradle.properties
+          gp_path = "gradle.properties"
+          gp_lines = []
+          if os.path.exists(gp_path):
+              with open(gp_path, "r", encoding="utf-8") as f:
+                  gp_lines = f.read().splitlines()
+          filtered = [l for l in gp_lines if not l.strip().startswith(("android.useAndroidX", "android.enableJetifier"))]
+          filtered.append("android.useAndroidX=true")
+          filtered.append("android.enableJetifier=true")
+          with open(gp_path, "w", encoding="utf-8") as f:
+              f.write("\n".join(filtered) + "\n")
+
+          # 2. Update root build.gradle and settings.gradle AGP to 8.7.3
+          for root_file in ["build.gradle", "settings.gradle"]:
+              if os.path.exists(root_file):
+                  with open(root_file, "r", encoding="utf-8") as f:
+                      content = f.read()
+                  content = re.sub(
+                      r"(com\.android\.tools\.build:gradle:)[^\s'\"]+",
+                      r"\g<1>8.7.3",
+                      content,
+                  )
+                  content = re.sub(
+                      r"(id\s*['\"]com\.android\.(?:application|library)['\"]\s+version\s+['\"])[^'\"]+(['\"])",
+                      r"\g<1>8.7.3\g<2>",
+                      content,
+                  )
+                  with open(root_file, "w", encoding="utf-8") as f:
+                      f.write(content)
+
+          # 3. Update app/build.gradle compileSdk/targetSdk to 35 and ensure namespace & dependencies
+          app_gradle = "app/build.gradle"
+          if os.path.exists(app_gradle):
+              with open(app_gradle, "r", encoding="utf-8") as f:
+                  content = f.read()
+
+              content = re.sub(r"compileSdkVersion\s+\d+", "compileSdk 35", content)
+              content = re.sub(r"compileSdk\s+\d+", "compileSdk 35", content)
+              content = re.sub(r"targetSdkVersion\s+\d+", "targetSdk 35", content)
+              content = re.sub(r"targetSdk\s+\d+", "targetSdk 35", content)
+
+              if "namespace" not in content:
+                  content = re.sub(
+                      r"(android\s*\{)",
+                      r"\1\n    namespace 'com.secure.metabrowser'",
+                      content,
+                      count=1,
+                  )
+
+              if "androidx.webkit:webkit" not in content:
+                  content = re.sub(
+                      r"(dependencies\s*\{)",
+                      r"\1\n    implementation 'androidx.webkit:webkit:1.12.1'",
+                      content,
+                      count=1,
+                  )
+
+              if "androidx.appcompat:appcompat" not in content:
+                  content = re.sub(
+                      r"(dependencies\s*\{)",
+                      r"\1\n    implementation 'androidx.appcompat:appcompat:1.7.0'",
+                      content,
+                      count=1,
+                  )
+
+              with open(app_gradle, "w", encoding="utf-8") as f:
+                  f.write(content)
+
+          # 4. Clean package attribute in AndroidManifest.xml for AGP 8+ and ensure INTERNET permission
+          manifest_path = "app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest_path):
+              with open(manifest_path, "r", encoding="utf-8") as f:
+                  m_content = f.read()
+              m_content = re.sub(r'\s+package="[^"]*"', "", m_content)
+              if "android.permission.INTERNET" not in m_content:
+                  m_content = re.sub(
+                      r"(<manifest[^>]*>)",
+                      r'\1\n    <uses-permission android:name="android.permission.INTERNET" />',
+                      m_content,
+                      count=1,
+                  )
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(m_content)
+          EOF
+
+      - name: Accept Android SDK Licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon --max-workers=1
-      - name: Upload APK
+
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Secure-Meta-Browser-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
