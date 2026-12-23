@@ -29,20 +29,95 @@ jobs:
       - name: Unzip MetaBrowser project
         run: |
           unzip -o MetaBrowser.zip
-          mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/java/com/secure/metabrowser
+          mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26 app/src/main/java/com/secure/metabrowser
 
-      - name: Create copy icon drawable
+      - name: Create UI drawables, icons, and logo
         run: |
           cat << 'EOF' > app/src/main/res/drawable/ic_copy.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="13dp"
-              android:height="13dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FFFFFF"
-                  android:pathData="M16,1H4C2.9,1 2,1.9 2,3v14h2V3h12V1zM19,5H8C6.9,5 6,5.9 6,7v14c0,1.1 0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7C21,5.9 20.1,5 19,5zM19,21H8V7h11V21z" />
+              android:width="12dp" android:height="12dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFF" android:pathData="M16,1H4C2.9,1 2,1.9 2,3v14h2V3h12V1zM19,5H8C6.9,5 6,5.9 6,7v14c0,1.1 0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7C21,5.9 20.1,5 19,5zM19,21H8V7h11V21z" />
           </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_refresh.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#E2E8F0" android:pathData="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_logo_bg.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#0B0F17" android:pathData="M0,0h108v108h-108z" />
+              <path android:fillColor="#111927" android:pathData="M0,0 L108,0 L108,54 L0,84 Z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_logo_fg.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#00E676" android:pathData="M54,20 L80,31 V52 C80,69 68.8,83.6 54,88 C39.2,83.6 28,69 28,52 V31 L54,20 Z" />
+              <path android:fillColor="#0B0F17" android:pathData="M54,26 L74,34.5 V51.5 C74,65.2 65.4,77.1 54,81 C42.6,77.1 34,65.2 34,51.5 V34.5 L54,26 Z" />
+              <path android:fillColor="#00B0FF" android:pathData="M54,39 A13,13 0 1,0 54,65 A13,13 0 1,0 54,39 Z M54,44 A8,8 0 1,1 54,60 A8,8 0 1,1 54,44 Z" />
+              <path android:fillColor="#00E676" android:pathData="M54,48 A4,4 0 1,0 54,56 A4,4 0 1,0 54,48 Z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_logo_bg" />
+              <foreground android:drawable="@drawable/ic_logo_fg" />
+          </adaptive-icon>
+          EOF
+
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_spinner_pill.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#1A202C" />
+              <stroke android:width="1dp" android:color="#2D3748" />
+              <corners android:radius="10dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_btn_dark.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#1E2533" />
+              <stroke android:width="1dp" android:color="#313B4F" />
+              <corners android:radius="10dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_btn_proxy_on.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270" />
+              <stroke android:width="1dp" android:color="#69F0AE" />
+              <corners android:radius="10dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_btn_cookie.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient android:startColor="#1E88E5" android:endColor="#1565C0" android:angle="270" />
+              <corners android:radius="10dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_btn_ig.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45" />
+              <corners android:radius="10dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_btn_wipe.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient android:startColor="#E53935" android:endColor="#B71C1C" android:angle="270" />
+              <corners android:radius="10dp" />
+          </shape>
           EOF
 
       - name: Overwrite activity_main.xml
@@ -52,72 +127,79 @@ jobs:
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:background="#0D0D0D"
+              android:background="#090B10"
               android:orientation="vertical">
 
               <LinearLayout
                   android:id="@+id/topBar"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:background="#161616"
+                  android:background="#11151E"
                   android:gravity="center_vertical"
                   android:orientation="horizontal"
-                  :paddingStart="6dp"
                   android:paddingStart="6dp"
                   android:paddingTop="42dp"
                   android:paddingEnd="6dp"
-                  android:paddingBottom="6dp">
+                  android:paddingBottom="7dp">
 
                   <Spinner
                       android:id="@+id/countrySpinner"
-                      android:layout_width="86dp"
-                      android:layout_height="38dp"
-                      android:backgroundTint="#FFFFFF"
-                      android:popupBackground="#1E1E1E"
+                      android:layout_width="76dp"
+                      android:layout_height="36dp"
+                      android:background="@drawable/bg_spinner_pill"
+                      android:popupBackground="#1A202C"
                       android:spinnerMode="dropdown" />
 
-                  <Button
+                  <androidx.appcompat.widget.AppCompatImageButton
+                      android:id="@+id/btnRefresh"
+                      android:layout_width="34dp"
+                      android:layout_height="36dp"
+                      android:layout_marginStart="3dp"
+                      android:background="@drawable/bg_btn_dark"
+                      android:contentDescription="Refresh"
+                      android:padding="8dp"
+                      android:scaleType="centerInside"
+                      android:src="@drawable/ic_refresh" />
+
+                  <androidx.appcompat.widget.AppCompatButton
                       android:id="@+id/btnProxy"
                       android:layout_width="0dp"
-                      android:layout_height="38dp"
+                      android:layout_height="36dp"
                       android:layout_marginStart="3dp"
                       android:layout_weight="1"
-                      android:background="#262626"
-                      android:backgroundTint="#262626"
+                      android:background="@drawable/bg_btn_dark"
                       android:minWidth="0dp"
                       android:minHeight="0dp"
                       android:padding="2dp"
                       android:singleLine="true"
                       android:text="PROXY"
                       android:textColor="#FFFFFF"
-                      android:textSize="9sp"
+                      android:textSize="8.5sp"
                       android:textStyle="bold" />
 
-                  <Button
+                  <androidx.appcompat.widget.AppCompatButton
                       android:id="@+id/btnIp"
                       android:layout_width="0dp"
-                      android:layout_height="38dp"
+                      android:layout_height="36dp"
                       android:layout_marginStart="3dp"
-                      android:layout_weight="1"
-                      android:background="#262626"
-                      android:backgroundTint="#262626"
+                      android:layout_weight="0.8"
+                      android:background="@drawable/bg_btn_dark"
                       android:minWidth="0dp"
                       android:minHeight="0dp"
                       android:padding="2dp"
                       android:singleLine="true"
                       android:text="IP"
                       android:textColor="#FFFFFF"
-                      android:textSize="9sp"
+                      android:textSize="8.5sp"
                       android:textStyle="bold" />
 
-                  <Button
+                  <androidx.appcompat.widget.AppCompatButton
                       android:id="@+id/btnCookie"
                       android:layout_width="0dp"
-                      android:layout_height="38dp"
+                      android:layout_height="36dp"
                       android:layout_marginStart="3dp"
-                      android:layout_weight="1"
-                      android:background="#1565C0"
-                      android:backgroundTint="#1565C0"
+                      android:layout_weight="1.1"
+                      android:background="@drawable/bg_btn_cookie"
                       android:drawableTop="@drawable/ic_copy"
                       android:drawablePadding="1dp"
                       android:minWidth="0dp"
@@ -129,42 +211,39 @@ jobs:
                       android:singleLine="true"
                       android:text="COOKIE"
                       android:textColor="#FFFFFF"
-                      android:textSize="8sp"
+                      android:textSize="7.5sp"
                       android:textStyle="bold" />
 
-                  <Button
+                  <androidx.appcompat.widget.AppCompatButton
                       android:id="@+id/btnIg"
                       android:layout_width="0dp"
-                      android:layout_height="38dp"
+                      android:layout_height="36dp"
                       android:layout_marginStart="3dp"
-                      android:layout_weight="1"
-                      android:background="#8E24AA"
-                      android:backgroundTint="#8E24AA"
+                      android:layout_weight="0.8"
+                      android:background="@drawable/bg_btn_ig"
                       android:minWidth="0dp"
                       android:minHeight="0dp"
                       android:padding="2dp"
                       android:singleLine="true"
                       android:text="IG"
                       android:textColor="#FFFFFF"
-                      android:textSize="9sp"
+                      android:textSize="8.5sp"
                       android:textStyle="bold" />
 
-                  <Button
+                  <androidx.appcompat.widget.AppCompatButton
                       android:id="@+id/btnWipe"
                       android:layout_width="0dp"
-                      android:layout_height="38dp"
+                      android:layout_height="36dp"
                       android:layout_marginStart="3dp"
-                      android:layout_weight="1"
-                      :background="#B71C1C"
-                      android:background="#B71C1C"
-                      android:backgroundTint="#B71C1C"
+                      android:layout_weight="0.95"
+                      android:background="@drawable/bg_btn_wipe"
                       android:minWidth="0dp"
                       android:minHeight="0dp"
                       android:padding="2dp"
                       android:singleLine="true"
                       android:text="WIPE"
                       android:textColor="#FFFFFF"
-                      android:textSize="9sp"
+                      android:textSize="8.5sp"
                       android:textStyle="bold" />
               </LinearLayout>
 
@@ -172,14 +251,14 @@ jobs:
                   android:id="@+id/txtStatus"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:background="#121212"
+                  android:background="#0D1118"
                   android:ellipsize="end"
-                  android:paddingStart="8dp"
+                  android:paddingStart="10dp"
                   android:paddingTop="4dp"
-                  android:paddingEnd="8dp"
+                  android:paddingEnd="10dp"
                   android:paddingBottom="4dp"
                   android:singleLine="true"
-                  android:text="Initializing..."
+                  android:text="Phantom Browse Initializing..."
                   android:textColor="#00E676"
                   android:textSize="11sp" />
 
@@ -581,11 +660,14 @@ jobs:
           import android.graphics.*;
           import android.graphics.drawable.GradientDrawable;
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
           import android.text.InputFilter;
           import android.util.TypedValue;
           import android.view.*;
           import android.webkit.CookieManager;
           import android.webkit.WebResourceRequest;
+          import android.webkit.WebResourceResponse;
           import android.webkit.WebSettings;
           import android.webkit.WebStorage;
           import android.webkit.WebView;
@@ -619,6 +701,7 @@ jobs:
               private static final String K_CODE = "custom_code";
               private static final String K_LAST_PROXY = "last_proxy";
               private static final String K_ACTIVE = "proxy_active";
+              private static final String K_SAVER = "data_saver";
               private static final String MODE_ALL = "ALL_TIME", MODE_ONE = "ONE_TIME";
               private static final String SYNC_AUTO = "AUTO", SYNC_CUSTOM = "CUSTOM";
               private static final String IG_LOGIN = "https://www.instagram.com/accounts/login/";
@@ -701,6 +784,7 @@ jobs:
               private final LocalProxyBridge bridge = new LocalProxyBridge();
               private final ExecutorService proxyQueue = Executors.newSingleThreadExecutor();
               private final ExecutorService ipExec = Executors.newSingleThreadExecutor();
+              private final Handler mainHandler = new Handler(Looper.getMainLooper());
               private final Random random = new Random();
 
               private WebView webView;
@@ -714,10 +798,10 @@ jobs:
               private String curAccept = "it-IT,it;q=0.9", curPrimary = "it-IT", curIg = "it";
               private String chromeFull = "131.0.6778.200", chromeMajor = "131", model = "Pixel 8 Pro", ua = "";
 
-              private boolean proxyOn = false;
+              private boolean proxyOn = false, dataSaver = true, oneTimeAutoStopScheduled = false;
               private String runMode = MODE_ALL, syncMode = SYNC_AUTO, exitIp = "";
               private LocalProxyBridge.Protocol proto = LocalProxyBridge.Protocol.AUTO;
-              private int nr = 1, ng = -1, nb = 1;
+              private int nr = 1, ng = -1, nb = 1, blockedCount = 0;
               private boolean spinInit = false, skipSpin = false;
 
               @SuppressLint("SetJavaScriptEnabled")
@@ -730,6 +814,7 @@ jobs:
                   prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
                   runMode = prefs.getString(K_MODE, MODE_ALL);
                   syncMode = prefs.getString(K_SYNC, SYNC_AUTO);
+                  dataSaver = prefs.getBoolean(K_SAVER, true);
                   try { proto = LocalProxyBridge.Protocol.valueOf(prefs.getString(K_PROTO, "AUTO")); }
                   catch (Exception e) { proto = LocalProxyBridge.Protocol.AUTO; }
 
@@ -743,6 +828,12 @@ jobs:
                   setupWebView();
                   setupSpinner();
 
+                  findViewById(R.id.btnRefresh).setOnClickListener(v -> {
+                      if (webView != null) {
+                          Toast.makeText(this, "Refreshing page...", Toast.LENGTH_SHORT).show();
+                          webView.reload();
+                      }
+                  });
                   btnProxyTop.setOnClickListener(v -> showProxyDialog());
                   findViewById(R.id.btnIp).setOnClickListener(v -> {
                       txtStatus.setText("Checking IP on whoer.net...");
@@ -756,7 +847,7 @@ jobs:
 
                   boolean wasOn = prefs.getBoolean(K_ACTIVE, false);
                   String saved = getSavedProxy();
-                  if ((wasOn || MODE_ONE.equals(runMode)) && !saved.isEmpty()) {
+                  if (MODE_ALL.equals(runMode) && wasOn && !saved.isEmpty()) {
                       startProxy(saved, proto, true, () -> loadUrl(igUrl()));
                   } else {
                       clearSysProxy(() -> loadUrl(igUrl()));
@@ -768,6 +859,22 @@ jobs:
                       Matcher m = Pattern.compile("Chrome/(\\d+\\.\\d+\\.\\d+\\.\\d+)").matcher(WebSettings.getDefaultUserAgent(this));
                       if (m.find() && m.group(1) != null) { chromeFull = m.group(1); chromeMajor = chromeFull.split("\\.")[0]; }
                   } catch (Throwable ignored) {}
+              }
+
+              private boolean isBlockedForSaver(String url) {
+                  if (!dataSaver || url == null) return false;
+                  String u = url.toLowerCase(Locale.US);
+                  if (u.contains("doubleclick.net") || u.contains("googlesyndication") || u.contains("google-analytics")
+                          || u.contains("googletagmanager") || u.contains("adservice.google") || u.contains("pagead2")
+                          || u.contains("facebook.net/signals") || u.contains("logging_client_events")
+                          || u.contains("/ajax/bz") || u.contains("crashlytics") || u.contains("sentry.io")
+                          || u.contains("mc.yandex") || u.contains("hotjar") || u.contains("taboola")) {
+                      return true;
+                  }
+                  if (u.contains(".mp4") || u.contains(".m4a") || u.contains(".webm") || u.contains(".m3u8") || u.contains(".ts?")) {
+                      return true;
+                  }
+                  return false;
               }
 
               @SuppressLint("SetJavaScriptEnabled")
@@ -782,6 +889,7 @@ jobs:
                   s.setBuiltInZoomControls(true);
                   s.setDisplayZoomControls(false);
                   s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+                  s.setMediaPlaybackRequiresUserGesture(true);
                   s.setUserAgentString(ua);
 
                   if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
@@ -793,29 +901,72 @@ jobs:
                   regDocScript();
 
                   webView.setWebViewClient(new WebViewClient() {
-                      @Override public void onPageStarted(WebView v, String u, Bitmap f) { super.onPageStarted(v, u, f); injectJs(v); updateStatus(); }
-                      @Override public void onPageFinished(WebView v, String u) { super.onPageFinished(v, u); injectJs(v); CookieManager.getInstance().flush(); updateStatus(); }
-                      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                          String u = r != null && r.getUrl() != null ? r.getUrl().toString() : "";
-                          if (u.contains("instagram.com") && MODE_ONE.equals(runMode) && !proxyOn) {
-                              String saved = getSavedProxy();
-                              if (!saved.isEmpty()) { startProxy(saved, proto, true, () -> loadUrl(u)); return true; }
+                      @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                          String url = request != null && request.getUrl() != null ? request.getUrl().toString() : "";
+                          if (isBlockedForSaver(url)) {
+                              blockedCount++;
+                              return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
                           }
-                          return false;
+                          return super.shouldInterceptRequest(view, request);
+                      }
+
+                      @Override public void onPageStarted(WebView v, String u, Bitmap f) {
+                          super.onPageStarted(v, u, f);
+                          injectJs(v);
+                          updateStatus();
+                      }
+
+                      @Override public void onPageFinished(WebView v, String u) {
+                          super.onPageFinished(v, u);
+                          injectJs(v);
+                          CookieManager.getInstance().flush();
+                          checkOneTimeAccountOpened(u);
+                          updateStatus();
                       }
                   });
+              }
+
+              private void checkOneTimeAccountOpened(String url) {
+                  if (!MODE_ONE.equals(runMode) || !proxyOn || oneTimeAutoStopScheduled || url == null) return;
+                  if (!url.contains("instagram.com")) return;
+                  String lower = url.toLowerCase(Locale.US);
+                  // Still on signup/login/challenge page -> keep proxy active
+                  if (lower.contains("/accounts/login") || lower.contains("/accounts/emailsignup")
+                          || lower.contains("/challenge/") || lower.contains("/accounts/signup")) {
+                      return;
+                  }
+                  String cookies = CookieManager.getInstance().getCookie("https://www.instagram.com");
+                  if (cookies != null && cookies.contains("sessionid=")) {
+                      oneTimeAutoStopScheduled = true;
+                      mainHandler.postDelayed(() -> {
+                          if (!isFinishing() && !isDestroyed() && proxyOn && MODE_ONE.equals(runMode)) {
+                              stopProxy(() -> Toast.makeText(MainActivity.this,
+                                      "Account Opened! Auto-IG Proxy Stopped (Data Saved)", Toast.LENGTH_LONG).show());
+                          }
+                      }, 1500);
+                  }
               }
 
               private void setupSpinner() {
                   ArrayAdapter<String> ad = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, COUNTRIES) {
                       @NonNull @Override public View getView(int p, @Nullable View c, @NonNull ViewGroup par) {
                           View v = super.getView(p, c, par);
-                          if (v instanceof TextView) { ((TextView) v).setTextColor(Color.WHITE); ((TextView) v).setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); ((TextView) v).setSingleLine(true); }
+                          if (v instanceof TextView) {
+                              ((TextView) v).setTextColor(Color.WHITE);
+                              ((TextView) v).setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                              ((TextView) v).setSingleLine(true);
+                              ((TextView) v).setPadding(dp(8), 0, 0, 0);
+                          }
                           return v;
                       }
                       @Override public View getDropDownView(int p, @Nullable View c, @NonNull ViewGroup par) {
                           View v = super.getDropDownView(p, c, par);
-                          if (v instanceof TextView) { ((TextView) v).setTextColor(Color.WHITE); ((TextView) v).setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); v.setBackgroundColor(Color.parseColor("#1E1E1E")); v.setPadding(24, 24, 24, 24); }
+                          if (v instanceof TextView) {
+                              ((TextView) v).setTextColor(Color.WHITE);
+                              ((TextView) v).setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                              v.setBackgroundColor(Color.parseColor("#1A202C"));
+                              v.setPadding(24, 24, 24, 24);
+                          }
                           return v;
                       }
                   };
@@ -911,34 +1062,45 @@ jobs:
 
                   LinearLayout root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
-                  root.setBackground(pill(Color.parseColor("#16181D"), 16, Color.parseColor("#2B303A")));
+                  root.setBackground(pill(Color.parseColor("#111622"), 18, Color.parseColor("#2A3447")));
                   root.setPadding(dp(16), dp(14), dp(16), dp(14));
 
-                  TextView title = new TextView(this);
-                  title.setText("Smart Auto Proxy");
-                  title.setTextColor(Color.WHITE);
-                  title.setTextSize(16f);
-                  title.setTypeface(null, Typeface.BOLD);
-                  root.addView(title);
+                  LinearLayout hdr = new LinearLayout(this);
+                  hdr.setOrientation(LinearLayout.HORIZONTAL);
+                  hdr.setGravity(Gravity.CENTER_VERTICAL);
+                  ImageView logo = new ImageView(this);
+                  logo.setImageResource(R.drawable.ic_logo_fg);
+                  hdr.addView(logo, new LinearLayout.LayoutParams(dp(28), dp(28)));
 
+                  LinearLayout titleCol = new LinearLayout(this);
+                  titleCol.setOrientation(LinearLayout.VERTICAL);
+                  titleCol.setPadding(dp(8), 0, 0, 0);
+                  TextView title = new TextView(this);
+                  title.setText("Phantom Browse Control");
+                  title.setTextColor(Color.WHITE);
+                  title.setTextSize(15.5f);
+                  title.setTypeface(null, Typeface.BOLD);
+                  titleCol.addView(title);
                   TextView sub = new TextView(this);
-                  sub.setText("Paste Linkup / 9Proxy / Loki / HTTP / SOCKS5 — Auto detects everything");
-                  sub.setTextColor(Color.parseColor("#9AA0A6"));
-                  sub.setTextSize(11f);
-                  sub.setPadding(0, dp(2), 0, dp(10));
-                  root.addView(sub);
+                  sub.setText("Auto HTTP/SOCKS5 + Zero-Leak Kill-Switch");
+                  sub.setTextColor(Color.parseColor("#8FA1B9"));
+                  sub.setTextSize(10.5f);
+                  titleCol.addView(sub);
+                  hdr.addView(titleCol);
+                  root.addView(hdr);
 
                   LinearLayout inputRow = new LinearLayout(this);
                   inputRow.setOrientation(LinearLayout.HORIZONTAL);
                   inputRow.setGravity(Gravity.CENTER_VERTICAL);
+                  inputRow.setPadding(0, dp(10), 0, 0);
 
                   EditText etProxy = new EditText(this);
-                  etProxy.setHint("ip:port:user:pass  or  socks5://...");
-                  etProxy.setHintTextColor(Color.parseColor("#78808C"));
+                  etProxy.setHint("Paste ip:port:user:pass or socks5://...");
+                  etProxy.setHintTextColor(Color.parseColor("#6B7A90"));
                   etProxy.setTextColor(Color.WHITE);
-                  etProxy.setTextSize(12.5f);
+                  etProxy.setTextSize(12f);
                   etProxy.setSingleLine(true);
-                  etProxy.setBackground(pill(Color.parseColor("#22262E"), 10, Color.parseColor("#353B47")));
+                  etProxy.setBackground(pill(Color.parseColor("#1B2230"), 10, Color.parseColor("#334155")));
                   etProxy.setPadding(dp(10), dp(9), dp(10), dp(9));
                   etProxy.setText(getSavedProxy());
                   inputRow.addView(etProxy, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -950,7 +1112,7 @@ jobs:
                   btnPaste.setTypeface(null, Typeface.BOLD);
                   btnPaste.setAllCaps(false);
                   btnPaste.setBackground(pill(Color.parseColor("#1E88E5"), 10, 0));
-                  LinearLayout.LayoutParams lpPaste = new LinearLayout.LayoutParams(dp(70), dp(38));
+                  LinearLayout.LayoutParams lpPaste = new LinearLayout.LayoutParams(dp(68), dp(38));
                   lpPaste.setMarginStart(dp(6));
                   inputRow.addView(btnPaste, lpPaste);
                   root.addView(inputRow);
@@ -967,26 +1129,26 @@ jobs:
 
                   TextView lblSync = new TextView(this);
                   lblSync.setText("Country Mode:");
-                  lblSync.setTextColor(Color.parseColor("#CFD8DC"));
-                  lblSync.setTextSize(12f);
+                  lblSync.setTextColor(Color.parseColor("#CBD5E1"));
+                  lblSync.setTextSize(11.5f);
                   lblSync.setTypeface(null, Typeface.BOLD);
                   root.addView(lblSync);
 
                   RadioGroup rgSync = new RadioGroup(this);
                   rgSync.setOrientation(RadioGroup.HORIZONTAL);
-                  RadioButton rbAutoC = new RadioButton(this); rbAutoC.setText("Auto"); rbAutoC.setTextColor(Color.WHITE); rbAutoC.setTextSize(12f);
-                  RadioButton rbCustC = new RadioButton(this); rbCustC.setText("Custom"); rbCustC.setTextColor(Color.WHITE); rbCustC.setTextSize(12f);
+                  RadioButton rbAutoC = new RadioButton(this); rbAutoC.setText("Auto"); rbAutoC.setTextColor(Color.WHITE); rbAutoC.setTextSize(11.5f);
+                  RadioButton rbCustC = new RadioButton(this); rbCustC.setText("Custom"); rbCustC.setTextColor(Color.WHITE); rbCustC.setTextSize(11.5f);
                   rgSync.addView(rbAutoC); rgSync.addView(rbCustC);
                   root.addView(rgSync);
 
                   EditText etCode = new EditText(this);
                   etCode.setHint("Country Short Code (IT, US, GB, DE, AF, NL...)");
-                  etCode.setHintTextColor(Color.parseColor("#78808C"));
+                  etCode.setHintTextColor(Color.parseColor("#6B7A90"));
                   etCode.setTextColor(Color.WHITE);
                   etCode.setTextSize(12f);
                   etCode.setSingleLine(true);
                   etCode.setFilters(new InputFilter[]{new InputFilter.AllCaps(), new InputFilter.LengthFilter(4)});
-                  etCode.setBackground(pill(Color.parseColor("#22262E"), 10, Color.parseColor("#353B47")));
+                  etCode.setBackground(pill(Color.parseColor("#1B2230"), 10, Color.parseColor("#334155")));
                   etCode.setPadding(dp(10), dp(8), dp(10), dp(8));
                   etCode.setText(prefs.getString(K_CODE, curCode));
                   root.addView(etCode);
@@ -997,33 +1159,39 @@ jobs:
 
                   TextView lblMode = new TextView(this);
                   lblMode.setText("Run Mode:");
-                  lblMode.setTextColor(Color.parseColor("#CFD8DC"));
-                  lblMode.setTextSize(12f);
+                  lblMode.setTextColor(Color.parseColor("#CBD5E1"));
+                  lblMode.setTextSize(11.5f);
                   lblMode.setTypeface(null, Typeface.BOLD);
-                  lblMode.setPadding(0, dp(8), 0, 0);
+                  lblMode.setPadding(0, dp(6), 0, 0);
                   root.addView(lblMode);
 
                   RadioGroup rgMode = new RadioGroup(this);
                   rgMode.setOrientation(RadioGroup.HORIZONTAL);
-                  RadioButton rbAll = new RadioButton(this); rbAll.setText("All-Time"); rbAll.setTextColor(Color.WHITE); rbAll.setTextSize(12f);
-                  RadioButton rbOne = new RadioButton(this); rbOne.setText("One-Time (Auto-IG)"); rbOne.setTextColor(Color.WHITE); rbOne.setTextSize(12f);
+                  RadioButton rbAll = new RadioButton(this); rbAll.setText("All-Time"); rbAll.setTextColor(Color.WHITE); rbAll.setTextSize(11.5f);
+                  RadioButton rbOne = new RadioButton(this); rbOne.setText("One-Time (Auto-IG)"); rbOne.setTextColor(Color.WHITE); rbOne.setTextSize(11.5f);
                   rgMode.addView(rbAll); rgMode.addView(rbOne);
                   if (MODE_ONE.equals(runMode)) rbOne.setChecked(true); else rbAll.setChecked(true);
                   root.addView(rgMode);
 
+                  CheckBox cbSaver = new CheckBox(this);
+                  cbSaver.setText("Data Saver (Block Ads, Trackers & Video)");
+                  cbSaver.setTextColor(Color.parseColor("#69F0AE"));
+                  cbSaver.setTextSize(11.5f);
+                  cbSaver.setChecked(dataSaver);
+                  root.addView(cbSaver);
+
                   TextView lblProto = new TextView(this);
                   lblProto.setText("Protocol:");
-                  lblProto.setTextColor(Color.parseColor("#CFD8DC"));
-                  lblProto.setTextSize(12f);
+                  lblProto.setTextColor(Color.parseColor("#CBD5E1"));
+                  lblProto.setTextSize(11.5f);
                   lblProto.setTypeface(null, Typeface.BOLD);
-                  lblProto.setPadding(0, dp(6), 0, 0);
                   root.addView(lblProto);
 
                   RadioGroup rgProto = new RadioGroup(this);
                   rgProto.setOrientation(RadioGroup.HORIZONTAL);
-                  RadioButton rbPA = new RadioButton(this); rbPA.setText("Auto"); rbPA.setTextColor(Color.WHITE); rbPA.setTextSize(11.5f);
-                  RadioButton rbPS = new RadioButton(this); rbPS.setText("SOCKS5"); rbPS.setTextColor(Color.WHITE); rbPS.setTextSize(11.5f);
-                  RadioButton rbPH = new RadioButton(this); rbPH.setText("HTTP"); rbPH.setTextColor(Color.WHITE); rbPH.setTextSize(11.5f);
+                  RadioButton rbPA = new RadioButton(this); rbPA.setText("Auto"); rbPA.setTextColor(Color.WHITE); rbPA.setTextSize(11f);
+                  RadioButton rbPS = new RadioButton(this); rbPS.setText("SOCKS5"); rbPS.setTextColor(Color.WHITE); rbPS.setTextSize(11f);
+                  RadioButton rbPH = new RadioButton(this); rbPH.setText("HTTP"); rbPH.setTextColor(Color.WHITE); rbPH.setTextSize(11f);
                   rgProto.addView(rbPA); rgProto.addView(rbPS); rgProto.addView(rbPH);
                   if (proto == LocalProxyBridge.Protocol.SOCKS5) rbPS.setChecked(true);
                   else if (proto == LocalProxyBridge.Protocol.HTTP) rbPH.setChecked(true);
@@ -1037,7 +1205,8 @@ jobs:
                       proto = rbPS.isChecked() ? LocalProxyBridge.Protocol.SOCKS5 : (rbPH.isChecked() ? LocalProxyBridge.Protocol.HTTP : LocalProxyBridge.Protocol.AUTO);
                       runMode = rbOne.isChecked() ? MODE_ONE : MODE_ALL;
                       syncMode = rbCustC.isChecked() ? SYNC_CUSTOM : SYNC_AUTO;
-                      prefs.edit().putString(K_PROTO, proto.name()).putString(K_MODE, runMode).putString(K_SYNC, syncMode).apply();
+                      dataSaver = cbSaver.isChecked();
+                      prefs.edit().putString(K_PROTO, proto.name()).putString(K_MODE, runMode).putString(K_SYNC, syncMode).putBoolean(K_SAVER, dataSaver).apply();
                       if (SYNC_CUSTOM.equals(syncMode)) {
                           String c = etCode.getText().toString().trim().toUpperCase(Locale.US);
                           if (!c.isEmpty()) { applyCode(c, true); syncSpinner(c); }
@@ -1052,11 +1221,14 @@ jobs:
                       saveOpts.run();
                       styleToggleBtn(btnToggle, true);
                       dlg.dismiss();
-                      startProxy(line, proto, true, () -> reloadCurOrIg());
+                      startProxy(line, proto, true, () -> {
+                          if (MODE_ONE.equals(runMode)) loadUrl(igUrl()); else reloadCurOrIg();
+                      });
                   });
 
                   btnToggle.setOnClickListener(v -> {
                       if (proxyOn) {
+                          saveOpts.run();
                           styleToggleBtn(btnToggle, false);
                           dlg.dismiss();
                           stopProxy(() -> reloadCurOrIg());
@@ -1064,16 +1236,15 @@ jobs:
                           String raw = etProxy.getText().toString().trim();
                           if (raw.isEmpty()) {
                               String clip = readClip();
-                              if (!clip.isEmpty()) {
-                                  raw = clip.trim().split("\\r?\\n")[0].trim();
-                                  etProxy.setText(raw);
-                              }
+                              if (!clip.isEmpty()) { raw = clip.trim().split("\\r?\\n")[0].trim(); etProxy.setText(raw); }
                           }
                           if (raw.isEmpty()) { Toast.makeText(this, "Paste or enter proxy first!", Toast.LENGTH_SHORT).show(); return; }
                           saveOpts.run();
                           styleToggleBtn(btnToggle, true);
                           dlg.dismiss();
-                          startProxy(raw, proto, true, () -> reloadCurOrIg());
+                          startProxy(raw, proto, true, () -> {
+                              if (MODE_ONE.equals(runMode)) loadUrl(igUrl()); else reloadCurOrIg();
+                          });
                       }
                   });
 
@@ -1093,6 +1264,7 @@ jobs:
                       if (onReady != null) onReady.run();
                       return;
                   }
+                  oneTimeAutoStopScheduled = false;
                   if (SYNC_AUTO.equals(syncMode)) {
                       String hintCode = extractRegionFromProxy(raw);
                       if (!hintCode.isEmpty()) { applyCode(hintCode, true); syncSpinner(hintCode); }
@@ -1123,6 +1295,7 @@ jobs:
 
               private void stopProxy(@Nullable Runnable onDone) {
                   proxyOn = false;
+                  oneTimeAutoStopScheduled = false;
                   exitIp = "";
                   prefs.edit().putBoolean(K_ACTIVE, false).apply();
                   bridge.setUpstream(null);
@@ -1250,6 +1423,8 @@ jobs:
               }
 
               private void wipeAll() {
+                  blockedCount = 0;
+                  oneTimeAutoStopScheduled = false;
                   try {
                       webView.stopLoading();
                       webView.evaluateJavascript("try{if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister();});});}}catch(e){}", null);
@@ -1263,8 +1438,9 @@ jobs:
                       randomizeFp();
                       webView.getSettings().setUserAgentString(ua);
                       regDocScript();
-                      if (MODE_ONE.equals(runMode) && proxyOn) {
-                          stopProxy(() -> { loadUrl(igUrl()); Toast.makeText(this, "Wiped & Proxy stopped", Toast.LENGTH_SHORT).show(); });
+                      if (MODE_ONE.equals(runMode)) {
+                          prefs.edit().remove(K_LAST_PROXY).remove("proxy_" + curCode).apply();
+                          stopProxy(() -> { loadUrl(igUrl()); Toast.makeText(this, "Wiped & 1-Time Proxy Cleared", Toast.LENGTH_SHORT).show(); });
                       } else {
                           updateStatus(); loadUrl(igUrl());
                           Toast.makeText(this, "Wiped & Fingerprint randomized", Toast.LENGTH_SHORT).show();
@@ -1298,15 +1474,16 @@ jobs:
               private void updateStatus() {
                   if (txtStatus == null) return;
                   String m = MODE_ONE.equals(runMode) ? "1-Time" : "All-Time";
+                  String sav = dataSaver ? " | Saver:" + blockedCount : "";
                   if (proxyOn) {
                       String ip = exitIp.isEmpty() ? "Connected" : exitIp;
                       txtStatus.setTextColor("Failed/Blocked".equals(exitIp) ? Color.parseColor("#FF5252") : Color.parseColor("#00E676"));
-                      txtStatus.setText(curCode + " (" + curIg + ") | " + curTz + " | Proxy[" + m + "]: " + ip);
-                      if (btnProxyTop != null) btnProxyTop.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#2E7D32")));
+                      txtStatus.setText(curCode + "(" + curIg + ") | " + curTz + " | " + m + ": " + ip + sav);
+                      if (btnProxyTop != null) btnProxyTop.setBackgroundResource(R.drawable.bg_btn_proxy_on);
                   } else {
                       txtStatus.setTextColor(Color.parseColor("#FFD54F"));
-                      txtStatus.setText(curCode + " (" + curIg + ") | " + curTz + " | Direct[" + m + "]");
-                      if (btnProxyTop != null) btnProxyTop.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#262626")));
+                      txtStatus.setText(curCode + "(" + curIg + ") | " + curTz + " | Direct[" + m + "]" + sav);
+                      if (btnProxyTop != null) btnProxyTop.setBackgroundResource(R.drawable.bg_btn_dark);
                   }
               }
 
@@ -1346,21 +1523,32 @@ jobs:
               private void injectJs(WebView v) { if (v != null) try { v.evaluateJavascript(buildSpoofJs(), null); } catch (Throwable ignored) {} }
               private int dp(int val) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, val, getResources().getDisplayMetrics()); }
 
+              @Override protected void onPause() {
+                  super.onPause();
+                  if (webView != null) { webView.onPause(); webView.pauseTimers(); }
+              }
+
+              @Override protected void onResume() {
+                  super.onResume();
+                  if (webView != null) { webView.onResume(); webView.resumeTimers(); }
+              }
+
               @SuppressWarnings("deprecation") @Override public void onBackPressed() {
                   if (webView != null && webView.canGoBack()) webView.goBack(); else super.onBackPressed();
               }
 
               @Override protected void onDestroy() {
                   super.onDestroy();
+                  mainHandler.removeCallbacksAndMessages(null);
                   bridge.stopBridge(); proxyQueue.shutdownNow(); ipExec.shutdownNow();
               }
           }
           EOF
 
-      - name: Configure Gradle, AGP 8.7.3, and SDK 35
+      - name: Configure Gradle, AGP 8.7.3, Manifest, and SDK 35
         run: |
           python3 - << 'EOF'
-          import os, re
+          import os, re, glob
 
           gp = "gradle.properties"
           lines = open(gp, encoding="utf-8").read().splitlines() if os.path.exists(gp) else []
@@ -1385,12 +1573,21 @@ jobs:
               if "androidx.appcompat:appcompat" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.appcompat:appcompat:1.7.0'", c, count=1)
               open(ag, "w", encoding="utf-8").write(c)
 
+          strings_p = "app/src/main/res/values/strings.xml"
+          if os.path.exists(strings_p):
+              sc = open(strings_p, encoding="utf-8").read()
+              sc = re.sub(r'(<string name="app_name">)[^<]*(</string>)', r'\1Phantom Browse\2', sc)
+              open(strings_p, "w", encoding="utf-8").write(sc)
+
           mf = "app/src/main/AndroidManifest.xml"
           if os.path.exists(mf):
               m = open(mf, encoding="utf-8").read()
               m = re.sub(r'\s+package="[^"]*"', "", m)
               if "android.permission.INTERNET" not in m: m = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.INTERNET" />', m, count=1)
               if "usesCleartextTraffic" not in m: m = re.sub(r"(<application\b)", r'\1 android:usesCleartextTraffic="true"', m, count=1)
+              m = re.sub(r'android:label="[^"]*"', 'android:label="Phantom Browse"', m)
+              m = re.sub(r'android:icon="[^"]*"', 'android:icon="@mipmap/ic_launcher"', m)
+              m = re.sub(r'android:roundIcon="[^"]*"', 'android:roundIcon="@mipmap/ic_launcher_round"', m)
               open(mf, "w", encoding="utf-8").write(m)
           EOF
 
