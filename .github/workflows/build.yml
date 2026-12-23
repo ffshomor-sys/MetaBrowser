@@ -236,9 +236,10 @@ jobs:
                   try { up = openSocks5(cfg, tH, tP, true); cachedProto = Protocol.SOCKS5; finishTun(isCon, lines, up, cOut); }
                   catch (NotSocks5 ns) { up = openHttp(cfg, tH, tP, isCon, hs, cOut); cachedProto = Protocol.HTTP; }
                 }
-                client.setSoTimeout(120000); up.setSoTimeout(120000);
-                Thread rt = new Thread(() -> copy(client, up), "Relay"); rt.setDaemon(true); rt.start();
-                copy(up, client); closeQ(client); closeQ(up);
+                final Socket fUp = up;
+                client.setSoTimeout(120000); fUp.setSoTimeout(120000);
+                Thread rt = new Thread(() -> copy(client, fUp), "Relay"); rt.setDaemon(true); rt.start();
+                copy(fUp, client); closeQ(client); closeQ(fUp);
               } catch (Exception e) {
                 try { send502(client.getOutputStream()); } catch (Exception ignored) {}
                 closeQ(up); closeQ(client);
