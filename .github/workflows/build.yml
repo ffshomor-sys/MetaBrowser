@@ -106,6 +106,7 @@ jobs:
           w("app/src/main/res/drawable/bg_btn_ig.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_wipe.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#E53935" android:endColor="#B71C1C" android:angle="270"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_loading_card.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#111622"/><stroke android:width="1.5dp" android:color="#2E3B52"/><corners android:radius="18dp"/></shape>')
+          w("app/src/main/res/drawable/bg_floating_stop.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#E53935" android:endColor="#B71C1C" android:angle="270"/><stroke android:width="1.5dp" android:color="#FF8A80"/><corners android:radius="24dp"/></shape>')
 
           w("app/src/main/res/layout/activity_main.xml", """<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B10" android:orientation="vertical">
@@ -122,8 +123,12 @@ jobs:
               <ImageView android:id="@+id/imgAppBadge" android:layout_width="17dp" android:layout_height="17dp" android:layout_marginEnd="6dp" android:contentDescription="Phantom Browse" android:src="@drawable/ic_app_badge"/>
               <TextView android:id="@+id/txtStatus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:text="Phantom Browse Initializing..." android:textColor="#00E676" android:textSize="11sp"/>
             </LinearLayout>
-            <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <FrameLayout android:id="@+id/webContainer" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
               <WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="match_parent"/>
+              <LinearLayout android:id="@+id/floatingStopBubble" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="55dp" android:layout_marginEnd="16dp" android:background="@drawable/bg_floating_stop" android:elevation="10dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="7dp" android:paddingEnd="8dp" android:paddingBottom="7dp" android:visibility="gone">
+                <TextView android:id="@+id/btnBubbleStop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="■ STOP" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold"/>
+                <TextView android:id="@+id/btnBubbleDismiss" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:paddingEnd="4dp" android:text="✕" android:textColor="#FFCDD2" android:textSize="12sp" android:textStyle="bold"/>
+              </LinearLayout>
               <LinearLayout android:id="@+id/loadingOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#B3090B10" android:clickable="true" android:focusable="true" android:gravity="center" android:visibility="gone">
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_loading_card" android:gravity="center" android:orientation="vertical" android:paddingStart="28dp" android:paddingTop="20dp" android:paddingEnd="28dp" android:paddingBottom="20dp">
                   <ImageView android:layout_width="46dp" android:layout_height="46dp" android:src="@drawable/ic_app_badge"/>
@@ -193,7 +198,8 @@ jobs:
             private int localPort = -1;
 
             public long getSessionBytes() { return bytes.get(); }
-            public void resetSessionBytes() { bytes.set(0); }
+            public void setSessionBytes(long b) { bytes.set(Math.max(0L, b)); }
+            public void resetSessionBytes() { bytes.set(0L); }
             public String getLastError() { return lastError; }
             public int getLocalPort() { return localPort; }
             public synchronized void setUpstream(UpstreamConfig c) { upstream = c; cachedProto = Protocol.AUTO; lastError = ""; }
@@ -422,8 +428,9 @@ jobs:
           public class MainActivity extends AppCompatActivity {
             private static final String PREFS="MetaBrowserPrefs", K_IDX="country_idx", K_MODE="proxy_mode", K_PROTO="proxy_proto",
                 K_SYNC="country_sync", K_CODE="custom_code", K_PROXY_CODE="proxy_custom_code", K_TPL="proxy_template",
-                K_ACT="proxy_active", K_SAV="data_saver", K_PLAN_MB="proxy_plan_mb", M_ALL="ALL_TIME", M_ONE="ONE_TIME",
-                S_AUTO="AUTO", S_CUST="CUSTOM", IG_LOGIN="https://www.instagram.com/accounts/login/";
+                K_ACT="proxy_active", K_SAV="data_saver", K_PLAN_MB="proxy_plan_mb", K_USED_B="proxy_used_bytes",
+                M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
+                IG_LOGIN="https://www.instagram.com/accounts/login/";
             private final List<String> spinItems = new ArrayList<>(Arrays.asList("Italy","USA","UK","Germany","France","Spain","Canada","Custom"));
             private static final String[] MODELS = {"Pixel 8 Pro","SM-S928B","SM-S918B","Pixel 7 Pro","SM-A556B","2311DRK48G","CPH2581"};
             private static class CP { final String code, name, tz, accept, primary, ig;
@@ -454,7 +461,8 @@ jobs:
             private final Handler handler = new Handler(Looper.getMainLooper());
             private final Random rng = new Random();
             private WebView webView; private Spinner spinner; private ArrayAdapter<String> spinAd;
-            private TextView txtStatus, txtLoading; private Button btnProxyTop; private View loadingOverlay;
+            private TextView txtStatus, txtLoading, btnBubbleStop, btnBubbleDismiss;
+            private Button btnProxyTop; private View loadingOverlay, floatingStopBubble;
             private SharedPreferences prefs; private ScriptHandler docHandler;
             private String curCountry="Italy", curCode="IT", curTz="Europe/Rome", curAccept="it-IT,it;q=0.9", curPrimary="it-IT", curIg="it";
             private String proxyTemplate="", proxyCustomCode="IT", chromeFull="131.0.6778.200", chromeMajor="131", model="Pixel 8 Pro", ua="";
@@ -464,10 +472,17 @@ jobs:
             private int nr=1, ng=-1, nb=1;
             private long lastRefreshTap = 0;
             private float planMb = 0f;
-            private final Runnable ticker = new Runnable() { @Override public void run() { if (!isFinishing() && !isDestroyed()) { if (proxyOn) updateStatus(); handler.postDelayed(this, 2000); } } };
+            private final Runnable ticker = new Runnable() {
+              @Override public void run() {
+                if (!isFinishing() && !isDestroyed()) {
+                  if (proxyOn) { saveBytes(); updateStatus(); }
+                  handler.postDelayed(this, 1500);
+                }
+              }
+            };
             private final Runnable hideGuard = () -> { if (loadingOverlay != null) loadingOverlay.setVisibility(View.GONE); };
 
-            @SuppressLint("SetJavaScriptEnabled")
+            @SuppressLint({"SetJavaScriptEnabled", "ClickableViewAccessibility"})
             @Override protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState); setContentView(R.layout.activity_main);
               if (getSupportActionBar() != null) getSupportActionBar().hide();
@@ -475,11 +490,16 @@ jobs:
               runMode = prefs.getString(K_MODE, M_ALL); syncMode = prefs.getString(K_SYNC, S_AUTO);
               saver = prefs.getBoolean(K_SAV, true); planMb = prefs.getFloat(K_PLAN_MB, 0f);
               proxyTemplate = prefs.getString(K_TPL, ""); proxyCustomCode = prefs.getString(K_PROXY_CODE, "IT");
+              bridge.setSessionBytes(prefs.getLong(K_USED_B, 0L));
               try { proto = LocalProxyBridge.Protocol.valueOf(prefs.getString(K_PROTO, "AUTO")); } catch (Exception e) { proto = LocalProxyBridge.Protocol.AUTO; }
               spinner = findViewById(R.id.countrySpinner); txtStatus = findViewById(R.id.txtStatus);
               webView = findViewById(R.id.webView); btnProxyTop = findViewById(R.id.btnProxy);
               loadingOverlay = findViewById(R.id.loadingOverlay); txtLoading = findViewById(R.id.txtLoading);
-              detectChrome(); randomizeFp(); setupWebView(); setupSpinner();
+              floatingStopBubble = findViewById(R.id.floatingStopBubble);
+              btnBubbleStop = findViewById(R.id.btnBubbleStop);
+              btnBubbleDismiss = findViewById(R.id.btnBubbleDismiss);
+
+              detectChrome(); randomizeFp(); setupWebView(); setupSpinner(); setupFloatingBubble();
 
               findViewById(R.id.btnRefresh).setOnClickListener(v -> smartNetRefresh());
               btnProxyTop.setOnClickListener(v -> showProxyDialog());
@@ -488,16 +508,63 @@ jobs:
               findViewById(R.id.btnIg).setOnClickListener(v -> openIg());
               findViewById(R.id.btnWipe).setOnClickListener(v -> wipeAll());
               try { bridge.startBridge(); } catch (Exception ignored) {}
-              handler.postDelayed(ticker, 2000);
-              if (M_ALL.equals(runMode) && prefs.getBoolean(K_ACT, false) && !proxyTemplate.isEmpty()) startProxy(false, () -> loadUrl(igUrl()));
+              handler.postDelayed(ticker, 1500);
+              if (M_ALL.equals(runMode) && prefs.getBoolean(K_ACT, false) && !proxyTemplate.isEmpty() && planMb != 0f)
+                startProxy(false, () -> loadUrl(igUrl()));
               else clearSysProxy(() -> loadUrl(igUrl()));
             }
+
+            @SuppressLint("ClickableViewAccessibility")
+            private void setupFloatingBubble() {
+              if (floatingStopBubble == null) return;
+              floatingStopBubble.setOnTouchListener(new View.OnTouchListener() {
+                private float dX, dY, sRawX, sRawY;
+                private boolean isDrag = false;
+                @Override public boolean onTouch(View v, MotionEvent e) {
+                  switch (e.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                      dX = v.getX() - e.getRawX();
+                      dY = v.getY() - e.getRawY();
+                      sRawX = e.getRawX();
+                      sRawY = e.getRawY();
+                      isDrag = false;
+                      return false;
+                    case MotionEvent.ACTION_MOVE:
+                      if (Math.hypot(e.getRawX() - sRawX, e.getRawY() - sRawY) > 15 || isDrag) {
+                        isDrag = true;
+                        v.setX(e.getRawX() + dX);
+                        v.setY(e.getRawY() + dY);
+                        return true;
+                      }
+                      return false;
+                    case MotionEvent.ACTION_UP:
+                      return isDrag;
+                  }
+                  return false;
+                }
+              });
+
+              btnBubbleStop.setOnClickListener(v -> {
+                showLoading("Stopping Proxy...");
+                stopProxy(() -> {
+                  hideLoading();
+                  Toast.makeText(MainActivity.this, "Proxy Stopped", Toast.LENGTH_SHORT).show();
+                });
+              });
+
+              btnBubbleDismiss.setOnClickListener(v -> {
+                floatingStopBubble.setVisibility(View.GONE);
+                Toast.makeText(MainActivity.this, "Stop Bubble Hidden (Proxy Still Active)", Toast.LENGTH_SHORT).show();
+              });
+            }
+
+            private void saveBytes() { if (prefs != null) prefs.edit().putLong(K_USED_B, bridge.getSessionBytes()).apply(); }
 
             private void showLoading(String msg) {
               handler.removeCallbacks(hideGuard);
               if (txtLoading != null) txtLoading.setText(msg);
               if (loadingOverlay != null) loadingOverlay.setVisibility(View.VISIBLE);
-              handler.postDelayed(hideGuard, 4500);
+              handler.postDelayed(hideGuard, 4000);
             }
             private void hideLoading() {
               handler.removeCallbacks(hideGuard);
@@ -509,15 +576,17 @@ jobs:
               long now = System.currentTimeMillis();
               boolean doubleTap = (now - lastRefreshTap) < 1200;
               lastRefreshTap = now;
+              String curUrl = webView.getUrl();
               if (pageHasError || doubleTap) {
                 pageHasError = false;
                 showLoading("Reloading Page...");
-                webView.reload();
+                if (curUrl != null && curUrl.contains("/accounts/login")) loadUrl(igUrl());
+                else webView.reload();
               } else {
                 showLoading("Net Checking...");
                 injectJs(webView);
                 if (proxyOn) verifyIp(() -> hideLoading());
-                else { updateStatus(); handler.postDelayed(this::hideLoading, 900); }
+                else { updateStatus(); handler.postDelayed(this::hideLoading, 850); }
               }
             }
 
@@ -599,9 +668,17 @@ jobs:
                   if (pos == 7) { applyBrowserCodeOrName(prefs.getString(K_CODE, curCode), true); showCustomBrowserDialog(); return; }
                   applyBrowserCountryName(spinItems.get(pos), true);
                   if (proxyOn && S_AUTO.equals(syncMode) && !proxyTemplate.isEmpty()) startProxy(false, null);
+                  reloadIfOnLoginOrWhoer();
                 }
                 @Override public void onNothingSelected(AdapterView<?> p) {}
               });
+            }
+
+            private void reloadIfOnLoginOrWhoer() {
+              if (webView == null) return;
+              String u = webView.getUrl();
+              if (u != null && u.contains("/accounts/login")) loadUrl(igUrl());
+              else if (u != null && u.contains("whoer.net")) loadUrl("https://whoer.net");
             }
 
             private CP findProf(String q) {
@@ -637,6 +714,7 @@ jobs:
                 .setPositiveButton("Apply", (d, w) -> {
                   applyBrowserCodeOrName(et.getText().toString(), true); syncSpin(curCode);
                   if (proxyOn && S_AUTO.equals(syncMode) && !proxyTemplate.isEmpty()) startProxy(false, null);
+                  reloadIfOnLoginOrWhoer();
                 }).setNegativeButton("Cancel", null).show();
             }
 
@@ -672,31 +750,106 @@ jobs:
               if (b < 1048576) return String.format(Locale.US, "%.1f KB", b / 1024.0);
               return String.format(Locale.US, "%.2f MB", b / 1048576.0);
             }
-            private String getMbBadgeText() {
-              long b = bridge.getSessionBytes();
-              if (planMb > 0f) return String.format(Locale.US, "%.1fMB Left", Math.max(0.0, planMb - (b / 1048576.0)));
-              return "Used: " + fmtBytes(b);
-            }
 
-            private void updateSetBadge(LinearLayout row, TextView dot, TextView txt, Button clr) {
-              if (proxyTemplate == null || proxyTemplate.isEmpty()) {
-                row.setVisibility(View.GONE);
+            private void styleMbBox(LinearLayout mbBox, TextView tvMb) {
+              long b = bridge.getSessionBytes();
+              if (proxyTemplate.isEmpty()) {
+                mbBox.setBackground(pill(Color.parseColor("#1B2434"), 10, Color.parseColor("#475569")));
+                tvMb.setTextColor(Color.parseColor("#94A3B8"));
+                tvMb.setText("No Proxy");
                 return;
               }
+              if (planMb == 0f) {
+                mbBox.setBackground(pill(Color.parseColor("#3B1217"), 10, Color.parseColor("#FF5252")));
+                tvMb.setTextColor(Color.parseColor("#FF8A80"));
+                tvMb.setText("Set MB!");
+                return;
+              }
+              if (planMb < 0f) {
+                mbBox.setBackground(pill(Color.parseColor("#0F2419"), 10, Color.parseColor("#00E676")));
+                tvMb.setTextColor(Color.parseColor("#69F0AE"));
+                tvMb.setText("Used: " + fmtBytes(b));
+                return;
+              }
+              double leftMb = Math.max(0.0, planMb - (b / 1048576.0));
+              if (leftMb <= 0.001) {
+                mbBox.setBackground(pill(Color.parseColor("#3B1217"), 10, Color.parseColor("#FF5252")));
+                tvMb.setTextColor(Color.parseColor("#FF8A80"));
+                tvMb.setText("0.00 MB!");
+              } else {
+                mbBox.setBackground(pill(Color.parseColor("#0F2419"), 10, Color.parseColor("#00E676")));
+                tvMb.setTextColor(Color.parseColor("#69F0AE"));
+                tvMb.setText(leftMb >= 1.0 ? String.format(Locale.US, "%.2f MB", leftMb) : String.format(Locale.US, "%.0f KB", leftMb * 1024.0));
+              }
+            }
+
+            private String getStatusMbText() {
+              long b = bridge.getSessionBytes();
+              if (proxyTemplate.isEmpty()) return "Used: " + fmtBytes(b);
+              if (planMb == 0f) return "Set MB!";
+              if (planMb < 0f) return "Used: " + fmtBytes(b) + " (Unl)";
+              double leftMb = Math.max(0.0, planMb - (b / 1048576.0));
+              String leftStr = leftMb >= 1.0 ? String.format(Locale.US, "%.2fMB", leftMb) : String.format(Locale.US, "%.0fKB", leftMb * 1024.0);
+              return "Used: " + fmtBytes(b) + " | Left: " + leftStr;
+            }
+
+            private void updateSetBadge(LinearLayout row, TextView dot, TextView txt) {
+              if (proxyTemplate == null || proxyTemplate.isEmpty()) { row.setVisibility(View.GONE); return; }
               row.setVisibility(View.VISIBLE);
               String modeInfo = S_CUST.equals(syncMode) ? ("Custom: " + proxyCustomCode) : ("Auto: " + curCode);
               if (proxyDead) {
-                dot.setTextColor(Color.parseColor("#FF5252"));
-                txt.setTextColor(Color.parseColor("#FF8A80"));
+                dot.setTextColor(Color.parseColor("#FF5252")); txt.setTextColor(Color.parseColor("#FF8A80"));
                 txt.setText("Proxy Dead / Expired (" + modeInfo + ")");
                 row.setBackground(pill(Color.parseColor("#2A1215"), 10, Color.parseColor("#FF5252")));
               } else {
-                dot.setTextColor(Color.parseColor("#00E676"));
-                txt.setTextColor(Color.parseColor("#69F0AE"));
+                dot.setTextColor(Color.parseColor("#00E676")); txt.setTextColor(Color.parseColor("#69F0AE"));
                 txt.setText("Proxy Set • " + modeInfo + (exitIp.isEmpty() || "Checking...".equals(exitIp) ? "" : " (" + exitIp + ")"));
                 row.setBackground(pill(Color.parseColor("#0F2419"), 10, Color.parseColor("#00E676")));
               }
-              clr.setVisibility(View.VISIBLE);
+            }
+
+            private void promptMandatoryMb(final String newTpl, final boolean resetCounter, final Runnable onSaved) {
+              EditText etMb = new EditText(this);
+              etMb.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+              etMb.setHint("Enter Proxy MB (e.g. 50, 500, 1024)");
+              if (!resetCounter && planMb > 0f) etMb.setText(String.valueOf((int) planMb));
+              new AlertDialog.Builder(this)
+                .setTitle("Enter Proxy MB")
+                .setMessage("এই প্রক্সিতে কত MB আছে তা লিখুন (MB না দিলে সেট বা স্টার্ট হবে না):")
+                .setView(etMb)
+                .setCancelable(false)
+                .setPositiveButton("Save & Set", (d, w) -> {
+                  float mb = 0f;
+                  try { mb = Float.parseFloat(etMb.getText().toString().trim()); } catch (Exception ignored) {}
+                  if (mb <= 0f) {
+                    Toast.makeText(this, "Valid MB required (e.g. 50)!", Toast.LENGTH_SHORT).show();
+                    return;
+                  }
+                  planMb = mb;
+                  proxyTemplate = newTpl;
+                  proxyDead = false;
+                  if (resetCounter) {
+                    exitIp = ""; lastPingMs = "";
+                    bridge.resetSessionBytes();
+                    saveBytes();
+                  }
+                  prefs.edit().putString(K_TPL, proxyTemplate).putFloat(K_PLAN_MB, planMb).apply();
+                  if (onSaved != null) onSaved.run();
+                })
+                .setNeutralButton("Unlimited", (d, w) -> {
+                  planMb = -1f;
+                  proxyTemplate = newTpl;
+                  proxyDead = false;
+                  if (resetCounter) {
+                    exitIp = ""; lastPingMs = "";
+                    bridge.resetSessionBytes();
+                    saveBytes();
+                  }
+                  prefs.edit().putString(K_TPL, proxyTemplate).putFloat(K_PLAN_MB, planMb).apply();
+                  if (onSaved != null) onSaved.run();
+                })
+                .setNegativeButton("Cancel", (d, w) -> Toast.makeText(this, "Cancelled — MB required!", Toast.LENGTH_SHORT).show())
+                .show();
             }
 
             private void showProxyDialog() {
@@ -711,17 +864,19 @@ jobs:
               TextView sb = new TextView(this); sb.setText("Browser: " + curCode + " (" + curTz + ")"); sb.setTextColor(Color.parseColor("#8FA1B9")); sb.setTextSize(10f); sb.setSingleLine(true); tc.addView(sb);
               hdr.addView(tc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-              // Top-Right MB Box + Refresh (ONLY refreshes MB count, NEVER starts proxy)
               LinearLayout mbBox = new LinearLayout(this); mbBox.setOrientation(LinearLayout.HORIZONTAL); mbBox.setGravity(Gravity.CENTER_VERTICAL);
-              mbBox.setBackground(pill(Color.parseColor("#1B2434"), 10, Color.parseColor("#00E676"))); mbBox.setPadding(dp(8), dp(4), dp(4), dp(4));
-              TextView tvMb = new TextView(this); tvMb.setText(getMbBadgeText()); tvMb.setTextColor(Color.parseColor("#69F0AE")); tvMb.setTextSize(10.5f); tvMb.setTypeface(null, Typeface.BOLD);
+              mbBox.setPadding(dp(9), dp(4), dp(5), dp(4));
+              TextView tvMb = new TextView(this); tvMb.setTextSize(10.5f); tvMb.setTypeface(null, Typeface.BOLD);
+              tvMb.setPadding(0, 0, dp(6), 0);
               mbBox.addView(tvMb);
-              ImageButton btnMbRef = new ImageButton(this); btnMbRef.setImageResource(R.drawable.ic_refresh); btnMbRef.setBackgroundColor(Color.TRANSPARENT); btnMbRef.setPadding(dp(4), dp(2), dp(2), dp(2));
-              mbBox.addView(btnMbRef, new LinearLayout.LayoutParams(dp(24), dp(24)));
+              ImageButton btnMbRef = new ImageButton(this); btnMbRef.setImageResource(R.drawable.ic_refresh);
+              btnMbRef.setBackgroundColor(Color.TRANSPARENT); btnMbRef.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+              btnMbRef.setPadding(dp(2), dp(2), dp(2), dp(2));
+              mbBox.addView(btnMbRef, new LinearLayout.LayoutParams(dp(20), dp(20)));
+              styleMbBox(mbBox, tvMb);
               hdr.addView(mbBox);
               root.addView(hdr);
 
-              // Input Box (stays clean after SET!) + PASTE + SET
               LinearLayout ir = new LinearLayout(this); ir.setOrientation(LinearLayout.HORIZONTAL); ir.setGravity(Gravity.CENTER_VERTICAL); ir.setPadding(0, dp(10), 0, 0);
               EditText etP = new EditText(this); etP.setHint("Paste new proxy & tap SET..."); etP.setHintTextColor(Color.parseColor("#6B7A90"));
               etP.setTextColor(Color.WHITE); etP.setTextSize(12f); etP.setSingleLine(true);
@@ -737,7 +892,6 @@ jobs:
               LinearLayout.LayoutParams lps = new LinearLayout.LayoutParams(dp(48), dp(36)); lps.setMarginStart(dp(5)); ir.addView(bSetP, lps);
               root.addView(ir);
 
-              // Single-slot Green/Red "Proxy Set" Status Badge (hidden when no proxy set)
               LinearLayout setBadgeRow = new LinearLayout(this); setBadgeRow.setOrientation(LinearLayout.HORIZONTAL); setBadgeRow.setGravity(Gravity.CENTER_VERTICAL);
               setBadgeRow.setPadding(dp(10), dp(6), dp(8), dp(6));
               LinearLayout.LayoutParams lpb = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -748,7 +902,7 @@ jobs:
               bClearP.setBackgroundColor(Color.TRANSPARENT); bClearP.setPadding(0, 0, 0, 0);
               setBadgeRow.addView(tvDot); setBadgeRow.addView(tvSetTxt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
               setBadgeRow.addView(bClearP, new LinearLayout.LayoutParams(dp(26), dp(22)));
-              updateSetBadge(setBadgeRow, tvDot, tvSetTxt, bClearP);
+              updateSetBadge(setBadgeRow, tvDot, tvSetTxt);
               root.addView(setBadgeRow, lpb);
 
               Button bTog = new Button(this); bTog.setTextColor(Color.WHITE); bTog.setTextSize(13f); bTog.setTypeface(null, Typeface.BOLD); bTog.setAllCaps(false);
@@ -771,7 +925,15 @@ jobs:
               LinearLayout.LayoutParams lpa = new LinearLayout.LayoutParams(dp(56), dp(36)); lpa.setMarginStart(dp(6)); cr.addView(bSetC, lpa);
               root.addView(cr);
               if (S_CUST.equals(syncMode)) { rbCu.setChecked(true); cr.setVisibility(View.VISIBLE); } else { rbAu.setChecked(true); cr.setVisibility(View.GONE); }
-              rgS.setOnCheckedChangeListener((g, id) -> cr.setVisibility(id == rbCu.getId() ? View.VISIBLE : View.GONE));
+
+              rgS.setOnCheckedChangeListener((g, id) -> {
+                boolean isCust = (id == rbCu.getId());
+                cr.setVisibility(isCust ? View.VISIBLE : View.GONE);
+                syncMode = isCust ? S_CUST : S_AUTO;
+                prefs.edit().putString(K_SYNC, syncMode).apply();
+                updateSetBadge(setBadgeRow, tvDot, tvSetTxt);
+                if (proxyOn && !proxyTemplate.isEmpty()) startProxy(false, () -> updateSetBadge(setBadgeRow, tvDot, tvSetTxt));
+              });
 
               TextView l2 = new TextView(this); l2.setText("Run Mode:"); l2.setTextColor(Color.parseColor("#CBD5E1")); l2.setTextSize(11.5f); l2.setTypeface(null, Typeface.BOLD); l2.setPadding(0, dp(6), 0, 0); root.addView(l2);
               RadioGroup rgM = new RadioGroup(this); rgM.setOrientation(RadioGroup.HORIZONTAL);
@@ -794,23 +956,26 @@ jobs:
               if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
 
               tvMb.setOnClickListener(v -> {
-                EditText etMb = new EditText(this);
-                etMb.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-                etMb.setHint("Proxy Plan MB (e.g. 1024, or 0 for Used only)");
-                if (planMb > 0) etMb.setText(String.valueOf((int) planMb));
-                new AlertDialog.Builder(this).setTitle("Set Proxy Plan (MB)").setView(etMb)
-                  .setPositiveButton("Save", (d, w) -> {
-                    try { planMb = Float.parseFloat(etMb.getText().toString().trim()); } catch (Exception e) { planMb = 0f; }
-                    prefs.edit().putFloat(K_PLAN_MB, planMb).apply();
-                    tvMb.setText(getMbBadgeText()); updateStatus();
-                  }).setNegativeButton("Cancel", null).show();
+                if (proxyTemplate.isEmpty()) { Toast.makeText(this, "Paste & SET proxy first!", Toast.LENGTH_SHORT).show(); return; }
+                promptMandatoryMb(proxyTemplate, false, () -> { styleMbBox(mbBox, tvMb); updateStatus(); });
               });
 
-              // Mini Refresh button ONLY refreshes MB counter (never turns proxy ON)
               btnMbRef.setOnClickListener(v -> {
-                tvMb.setText(getMbBadgeText());
-                updateSetBadge(setBadgeRow, tvDot, tvSetTxt, bClearP);
-                updateStatus();
+                final String[] dots = {"•", "• •", "• • •", "• • • •"};
+                for (int i = 0; i < dots.length; i++) {
+                  final String dt = dots[i];
+                  handler.postDelayed(() -> { if (dlg.isShowing()) tvMb.setText(dt); }, i * 160L);
+                }
+                handler.postDelayed(() -> {
+                  if (dlg.isShowing()) {
+                    styleMbBox(mbBox, tvMb);
+                    updateSetBadge(setBadgeRow, tvDot, tvSetTxt);
+                    updateStatus();
+                  }
+                }, 700L);
+                if (proxyOn) verifyIp(() -> {
+                  if (dlg.isShowing()) { styleMbBox(mbBox, tvMb); updateSetBadge(setBadgeRow, tvDot, tvSetTxt); }
+                });
               });
 
               Runnable saveOpts = () -> {
@@ -824,14 +989,13 @@ jobs:
                   .putString(K_PROXY_CODE, proxyCustomCode).putBoolean(K_SAV, saver).apply();
               };
 
-              // Custom Proxy Country SET (does NOT touch Browser country/timezone/language!)
               bSetC.setOnClickListener(v -> {
                 String c = etC.getText().toString().trim(); if (c.isEmpty()) return;
                 syncMode = S_CUST; rbCu.setChecked(true);
                 proxyCustomCode = resolveCode(c); etC.setText(proxyCustomCode);
                 prefs.edit().putString(K_SYNC, S_CUST).putString(K_PROXY_CODE, proxyCustomCode).apply();
-                updateSetBadge(setBadgeRow, tvDot, tvSetTxt, bClearP);
-                if (proxyOn && !proxyTemplate.isEmpty()) startProxy(false, () -> { tvMb.setText(getMbBadgeText()); updateSetBadge(setBadgeRow, tvDot, tvSetTxt, bClearP); });
+                updateSetBadge(setBadgeRow, tvDot, tvSetTxt);
+                if (proxyOn && !proxyTemplate.isEmpty()) startProxy(false, () -> { styleMbBox(mbBox, tvMb); updateSetBadge(setBadgeRow, tvDot, tvSetTxt); });
                 Toast.makeText(this, "Proxy Country Only: " + proxyCustomCode, Toast.LENGTH_SHORT).show();
               });
 
@@ -840,7 +1004,6 @@ jobs:
                 etP.setText(cl.trim().split("\\r?\\n")[0].trim());
               });
 
-              // SET saves single proxy, resets old MB to 0 B, clears input box, shows green "Proxy Set"
               bSetP.setOnClickListener(v -> {
                 String raw = etP.getText().toString().trim();
                 if (raw.isEmpty()) { String cl = readClip(); if (!cl.isEmpty()) raw = cl.trim().split("\\r?\\n")[0].trim(); }
@@ -849,22 +1012,22 @@ jobs:
                   Toast.makeText(this, "Invalid proxy format!", Toast.LENGTH_SHORT).show(); return;
                 }
                 saveOpts.run();
-                proxyTemplate = raw; proxyDead = false; exitIp = ""; lastPingMs = "";
-                bridge.resetSessionBytes();
-                prefs.edit().putString(K_TPL, proxyTemplate).apply();
-                etP.setText("");
-                tvMb.setText(getMbBadgeText());
-                updateSetBadge(setBadgeRow, tvDot, tvSetTxt, bClearP);
-                updateStatus();
-                if (proxyOn) startProxy(false, () -> updateSetBadge(setBadgeRow, tvDot, tvSetTxt, bClearP));
+                final String cand = raw;
+                promptMandatoryMb(cand, true, () -> {
+                  etP.setText("");
+                  styleMbBox(mbBox, tvMb);
+                  updateSetBadge(setBadgeRow, tvDot, tvSetTxt);
+                  updateStatus();
+                  if (proxyOn) startProxy(false, () -> updateSetBadge(setBadgeRow, tvDot, tvSetTxt));
+                });
               });
 
               bClearP.setOnClickListener(v -> {
-                proxyTemplate = ""; proxyDead = false; exitIp = "";
-                bridge.resetSessionBytes();
-                prefs.edit().remove(K_TPL).apply();
-                tvMb.setText(getMbBadgeText());
-                updateSetBadge(setBadgeRow, tvDot, tvSetTxt, bClearP);
+                proxyTemplate = ""; proxyDead = false; exitIp = ""; planMb = 0f;
+                bridge.resetSessionBytes(); saveBytes();
+                prefs.edit().remove(K_TPL).remove(K_PLAN_MB).apply();
+                styleMbBox(mbBox, tvMb);
+                updateSetBadge(setBadgeRow, tvDot, tvSetTxt);
                 if (proxyOn) { styleTog(bTog, false); stopProxy(null); } else updateStatus();
               });
 
@@ -877,10 +1040,28 @@ jobs:
                     if (LocalProxyBridge.UpstreamConfig.parse(typed, proto) == null) {
                       Toast.makeText(this, "Invalid proxy format!", Toast.LENGTH_SHORT).show(); return;
                     }
-                    proxyTemplate = typed; bridge.resetSessionBytes(); etP.setText("");
-                    prefs.edit().putString(K_TPL, proxyTemplate).apply();
+                    saveOpts.run();
+                    final String cand = typed;
+                    promptMandatoryMb(cand, true, () -> {
+                      etP.setText("");
+                      styleMbBox(mbBox, tvMb);
+                      updateSetBadge(setBadgeRow, tvDot, tvSetTxt);
+                      styleTog(bTog, true);
+                      dlg.dismiss();
+                      startProxy(true, null);
+                    });
+                    return;
                   }
                   if (proxyTemplate.isEmpty()) { Toast.makeText(this, "Paste & tap SET first!", Toast.LENGTH_SHORT).show(); return; }
+                  if (planMb == 0f) {
+                    promptMandatoryMb(proxyTemplate, false, () -> {
+                      styleMbBox(mbBox, tvMb);
+                      styleTog(bTog, true);
+                      dlg.dismiss();
+                      startProxy(true, null);
+                    });
+                    return;
+                  }
                   saveOpts.run(); styleTog(bTog, true); dlg.dismiss();
                   startProxy(true, null);
                 }
@@ -889,7 +1070,7 @@ jobs:
             }
 
             private void startProxy(boolean showLoader, @Nullable Runnable onReady) {
-              if (proxyTemplate == null || proxyTemplate.isEmpty()) { if (onReady != null) onReady.run(); return; }
+              if (proxyTemplate == null || proxyTemplate.isEmpty() || planMb == 0f) { if (onReady != null) onReady.run(); return; }
               String targetCode = effectiveProxyCode();
               String finalProxyStr = applyProxyRegionTag(proxyTemplate, targetCode);
               LocalProxyBridge.UpstreamConfig cfg = LocalProxyBridge.UpstreamConfig.parse(finalProxyStr, proto);
@@ -908,6 +1089,10 @@ jobs:
                   proxyOn = true; exitIp = "Checking...";
                   runOnUiThread(() -> {
                     updateStatus();
+                    if (floatingStopBubble != null) {
+                      if (M_ALL.equals(runMode)) floatingStopBubble.setVisibility(View.VISIBLE);
+                      else floatingStopBubble.setVisibility(View.GONE);
+                    }
                     if (webView != null && (webView.getUrl() == null || "about:blank".equals(webView.getUrl()))) loadUrl(igUrl());
                   });
                   verifyIp(() -> { hideLoading(); if (onReady != null) onReady.run(); });
@@ -918,7 +1103,9 @@ jobs:
             }
 
             private void stopProxy(@Nullable Runnable onDone) {
+              saveBytes();
               proxyOn = false; autoStopSched = false; exitIp = ""; lastPingMs = "";
+              if (floatingStopBubble != null) floatingStopBubble.setVisibility(View.GONE);
               prefs.edit().putBoolean(K_ACT, false).apply(); bridge.setUpstream(null);
               clearSysProxy(onDone);
             }
@@ -959,6 +1146,7 @@ jobs:
                 runOnUiThread(() -> {
                   if (isFinishing() || isDestroyed()) return;
                   if (!proxyOn) { if (onDone != null) onDone.run(); return; }
+                  saveBytes();
                   if (fIp.isEmpty()) {
                     proxyDead = true; exitIp = "Dead/Blocked"; lastPingMs = "";
                     String err = bridge.getLastError();
@@ -990,7 +1178,7 @@ jobs:
             }
 
             private void openIg() {
-              if (M_ONE.equals(runMode) && !proxyOn && !proxyTemplate.isEmpty()) startProxy(true, () -> loadUrl(igUrl()));
+              if (M_ONE.equals(runMode) && !proxyOn && !proxyTemplate.isEmpty() && planMb != 0f) startProxy(true, () -> loadUrl(igUrl()));
               else loadUrl(igUrl());
             }
             private String igUrl() { return IG_LOGIN + "?hl=" + curIg; }
@@ -1009,7 +1197,8 @@ jobs:
             }
             private void wipeAll() {
               showLoading("Wiping & Resetting...");
-              bridge.resetSessionBytes(); autoStopSched = false; pageHasError = false;
+              bridge.resetSessionBytes(); saveBytes(); autoStopSched = false; pageHasError = false;
+              if (floatingStopBubble != null) floatingStopBubble.setVisibility(View.GONE);
               try {
                 webView.stopLoading();
                 webView.evaluateJavascript("try{if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister();});});}}catch(e){}", null);
@@ -1020,7 +1209,8 @@ jobs:
                 if (isFinishing() || isDestroyed()) return;
                 cm.flush(); randomizeFp(); webView.getSettings().setUserAgentString(ua); regDocScript();
                 if (M_ONE.equals(runMode)) {
-                  proxyTemplate = ""; proxyDead = false; prefs.edit().remove(K_TPL).apply();
+                  proxyTemplate = ""; proxyDead = false; planMb = 0f;
+                  prefs.edit().remove(K_TPL).remove(K_PLAN_MB).apply();
                   stopProxy(() -> loadUrl(igUrl()));
                 } else { updateStatus(); loadUrl(igUrl()); }
               }));
@@ -1037,7 +1227,7 @@ jobs:
             }
             private void updateStatus() {
               if (txtStatus == null) return;
-              String m = M_ONE.equals(runMode) ? "1-Time" : "All-Time", mb = getMbBadgeText();
+              String m = M_ONE.equals(runMode) ? "1-Time" : "All-Time", mb = getStatusMbText();
               if (proxyOn) {
                 String ip = exitIp.isEmpty() ? "Connected" : exitIp;
                 txtStatus.setTextColor(proxyDead ? Color.parseColor("#FF5252") : Color.parseColor("#00E676"));
@@ -1077,10 +1267,10 @@ jobs:
             }
             private void injectJs(WebView v) { if (v != null) try { v.evaluateJavascript(buildSpoofJs(), null); } catch (Throwable ignored) {} }
             private int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
-            @Override protected void onPause() { super.onPause(); if (webView != null) { webView.onPause(); webView.pauseTimers(); } }
+            @Override protected void onPause() { super.onPause(); saveBytes(); if (webView != null) { webView.onPause(); webView.pauseTimers(); } }
             @Override protected void onResume() { super.onResume(); if (webView != null) { webView.onResume(); webView.resumeTimers(); } }
             @SuppressWarnings("deprecation") @Override public void onBackPressed() { if (webView != null && webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
-            @Override protected void onDestroy() { super.onDestroy(); handler.removeCallbacksAndMessages(null); bridge.stopBridge(); pQueue.shutdownNow(); ipExec.shutdownNow(); }
+            @Override protected void onDestroy() { super.onDestroy(); saveBytes(); handler.removeCallbacksAndMessages(null); bridge.stopBridge(); pQueue.shutdownNow(); ipExec.shutdownNow(); }
           }
           EOF
 
