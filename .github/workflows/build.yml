@@ -99,42 +99,45 @@ jobs:
               make_png(sz, f"app/src/main/res/{fd}/ic_launcher.png")
               make_png(sz, f"app/src/main/res/{fd}/ic_launcher_round.png")
 
-          w("app/src/main/res/drawable/bg_spinner_pill.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1A202C"/><stroke android:width="1dp" android:color="#2D3748"/><corners android:radius="10dp"/></shape>')
-          w("app/src/main/res/drawable/bg_btn_dark.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1E2533"/><stroke android:width="1dp" android:color="#313B4F"/><corners android:radius="10dp"/></shape>')
-          w("app/src/main/res/drawable/bg_btn_proxy_on.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270"/><stroke android:width="1dp" android:color="#69F0AE"/><corners android:radius="10dp"/></shape>')
-          w("app/src/main/res/drawable/bg_btn_cookie.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#1E88E5" android:endColor="#1565C0" android:angle="270"/><corners android:radius="10dp"/></shape>')
-          w("app/src/main/res/drawable/bg_btn_ig.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45"/><corners android:radius="10dp"/></shape>')
-          w("app/src/main/res/drawable/bg_btn_wipe.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#E53935" android:endColor="#B71C1C" android:angle="270"/><corners android:radius="10dp"/></shape>')
-          w("app/src/main/res/drawable/bg_loading_card.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#111622"/><stroke android:width="1.5dp" android:color="#2E3B52"/><corners android:radius="18dp"/></shape>')
-          w("app/src/main/res/drawable/bg_floating_stop.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#E53935" android:endColor="#B71C1C" android:angle="270"/><stroke android:width="1.5dp" android:color="#FF8A80"/><corners android:radius="24dp"/></shape>')
-          w("app/src/main/res/drawable/bg_floating_start.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270"/><stroke android:width="1.5dp" android:color="#69F0AE"/><corners android:radius="24dp"/></shape>')
+          w("app/src/main/res/drawable/bg_spinner_pill.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#161C2A"/><stroke android:width="1dp" android:color="#2C3856"/><corners android:radius="12dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_dark.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#252F46" android:endColor="#171D2D" android:angle="270"/><stroke android:width="1dp" android:color="#36435F"/><corners android:radius="12dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_proxy_on.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00D45E" android:endColor="#127A3A" android:angle="270"/><stroke android:width="1dp" android:color="#69F0AE"/><corners android:radius="12dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_cookie.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#2A9DF4" android:endColor="#1565C0" android:angle="270"/><stroke android:width="1dp" android:color="#5AB4F7"/><corners android:radius="12dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_ig.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45"/><stroke android:width="1dp" android:color="#F48FB1"/><corners android:radius="12dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_wipe.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#F04646" android:endColor="#A81818" android:angle="270"/><stroke android:width="1dp" android:color="#FF8A80"/><corners android:radius="12dp"/></shape>')
+          w("app/src/main/res/drawable/bg_loading_card.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#172033" android:endColor="#0D121D" android:angle="270"/><stroke android:width="1.5dp" android:color="#33446A"/><corners android:radius="24dp"/></shape>')
+          w("app/src/main/res/drawable/bg_floating_stop.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#F04646" android:endColor="#A81818" android:angle="270"/><stroke android:width="1.5dp" android:color="#FF8A80"/><corners android:radius="26dp"/></shape>')
+          w("app/src/main/res/drawable/bg_floating_start.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00D45E" android:endColor="#127A3A" android:angle="270"/><stroke android:width="1.5dp" android:color="#69F0AE"/><corners android:radius="26dp"/></shape>')
+
+          w("app/src/main/res/drawable/bg_topbar.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#161D2E" android:endColor="#0C101A" android:angle="270"/></shape>')
+          w("app/src/main/res/drawable/bg_statusbar.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#0B0F18"/></shape>')
 
           w("app/src/main/res/layout/activity_main.xml", """<?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B10" android:orientation="vertical">
-            <LinearLayout android:id="@+id/topBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#11151E" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="6dp" android:paddingTop="42dp" android:paddingEnd="6dp" android:paddingBottom="7dp">
-              <Spinner android:id="@+id/countrySpinner" android:layout_width="76dp" android:layout_height="36dp" android:background="@drawable/bg_spinner_pill" android:popupBackground="#1A202C" android:spinnerMode="dropdown"/>
-              <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btnRefresh" android:layout_width="34dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:background="@drawable/bg_btn_dark" android:contentDescription="Refresh" android:padding="8dp" android:scaleType="centerInside" android:src="@drawable/ic_refresh"/>
-              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnProxy" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="1" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="PROXY" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
-              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIp" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IP" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
-              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnCookie" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="1.1" android:background="@drawable/bg_btn_cookie" android:drawableTop="@drawable/ic_copy" android:drawablePadding="1dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingTop="4dp" android:paddingEnd="2dp" android:paddingBottom="2dp" android:singleLine="true" android:text="COOKIE" android:textColor="#FFFFFF" android:textSize="7.5sp" android:textStyle="bold"/>
-              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIg" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_ig" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IG" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
-              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnWipe" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.95" android:background="@drawable/bg_btn_wipe" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="WIPE" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#070A10" android:orientation="vertical">
+            <LinearLayout android:id="@+id/topBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_topbar" android:elevation="6dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="42dp" android:paddingEnd="8dp" android:paddingBottom="9dp">
+              <Spinner android:id="@+id/countrySpinner" android:layout_width="76dp" android:layout_height="40dp" android:background="@drawable/bg_spinner_pill" android:popupBackground="#1A202C" android:spinnerMode="dropdown"/>
+              <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btnRefresh" android:layout_width="38dp" android:layout_height="40dp" android:layout_marginStart="4dp" android:background="@drawable/bg_btn_dark" android:contentDescription="Refresh" android:padding="8dp" android:scaleType="centerInside" android:src="@drawable/ic_refresh"/>
+              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnProxy" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginStart="4dp" android:layout_weight="1" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="PROXY" android:textColor="#FFFFFF" android:textSize="9.5sp" android:textStyle="bold"/>
+              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIp" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginStart="4dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IP" android:textColor="#FFFFFF" android:textSize="9.5sp" android:textStyle="bold"/>
+              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnCookie" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginStart="4dp" android:layout_weight="1.1" android:background="@drawable/bg_btn_cookie" android:drawableTop="@drawable/ic_copy" android:drawablePadding="1dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingTop="4dp" android:paddingEnd="2dp" android:paddingBottom="2dp" android:singleLine="true" android:text="COOKIE" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
+              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIg" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginStart="4dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_ig" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IG" android:textColor="#FFFFFF" android:textSize="9.5sp" android:textStyle="bold"/>
+              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnWipe" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginStart="4dp" android:layout_weight="0.95" android:background="@drawable/bg_btn_wipe" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="WIPE" android:textColor="#FFFFFF" android:textSize="9.5sp" android:textStyle="bold"/>
             </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#0D1118" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="4dp" android:paddingEnd="8dp" android:paddingBottom="4dp">
-              <ImageView android:id="@+id/imgAppBadge" android:layout_width="17dp" android:layout_height="17dp" android:layout_marginEnd="6dp" android:contentDescription="Phantom Browse" android:src="@drawable/ic_app_badge"/>
-              <TextView android:id="@+id/txtStatus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:text="Phantom Browse Initializing..." android:textColor="#00E676" android:textSize="11sp"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_statusbar" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="10dp" android:paddingTop="6dp" android:paddingEnd="10dp" android:paddingBottom="6dp">
+              <ImageView android:id="@+id/imgAppBadge" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginEnd="8dp" android:contentDescription="Phantom Browse" android:src="@drawable/ic_app_badge"/>
+              <TextView android:id="@+id/txtStatus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:text="Phantom Browse Initializing..." android:textColor="#00E676" android:textSize="11.5sp"/>
             </LinearLayout>
             <FrameLayout android:id="@+id/webContainer" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
               <WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="match_parent"/>
-              <LinearLayout android:id="@+id/floatingStopBubble" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="55dp" android:layout_marginEnd="16dp" android:background="@drawable/bg_floating_start" android:elevation="10dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="7dp" android:paddingEnd="8dp" android:paddingBottom="7dp" android:visibility="gone">
-                <TextView android:id="@+id/btnBubbleStop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:text="▶ START" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold"/>
+              <LinearLayout android:id="@+id/floatingStopBubble" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="55dp" android:layout_marginEnd="16dp" android:background="@drawable/bg_floating_start" android:elevation="10dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="14dp" android:paddingTop="9dp" android:paddingEnd="10dp" android:paddingBottom="9dp" android:visibility="gone">
+                <TextView android:id="@+id/btnBubbleStop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:text="▶ START" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold"/>
                 <TextView android:id="@+id/btnBubbleDismiss" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:paddingStart="8dp" android:paddingEnd="4dp" android:text="✕" android:textColor="#FFCDD2" android:textSize="12sp" android:textStyle="bold"/>
               </LinearLayout>
-              <LinearLayout android:id="@+id/loadingOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#B3090B10" android:clickable="true" android:focusable="true" android:gravity="center" android:visibility="gone">
-                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_loading_card" android:gravity="center" android:orientation="vertical" android:paddingStart="28dp" android:paddingTop="20dp" android:paddingEnd="28dp" android:paddingBottom="20dp">
-                  <ImageView android:layout_width="46dp" android:layout_height="46dp" android:src="@drawable/ic_app_badge"/>
+              <LinearLayout android:id="@+id/loadingOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#CC070A10" android:clickable="true" android:focusable="true" android:gravity="center" android:visibility="gone">
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_loading_card" android:gravity="center" android:orientation="vertical" android:elevation="12dp" android:paddingStart="32dp" android:paddingTop="24dp" android:paddingEnd="32dp" android:paddingBottom="24dp">
+                  <ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_app_badge"/>
                   <ProgressBar android:layout_width="26dp" android:layout_height="26dp" android:layout_marginTop="10dp" android:indeterminateTint="#00E676"/>
-                  <TextView android:id="@+id/txtLoading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Net Checking..." android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"/>
+                  <TextView android:id="@+id/txtLoading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Net Checking..." android:textColor="#E8EEF8" android:textSize="13.5sp" android:textStyle="bold"/>
                 </LinearLayout>
               </LinearLayout>
             </FrameLayout>
@@ -805,30 +808,30 @@ jobs:
             private void styleMbBox(LinearLayout mbBox, TextView tvMb) {
               long b = bridge.getSessionBytes();
               if (proxyTemplate.isEmpty()) {
-                mbBox.setBackground(pill(Color.parseColor("#1B2434"), 10, Color.parseColor("#475569")));
+                mbBox.setBackground(pill(Color.parseColor("#1B2434"), 12, Color.parseColor("#475569")));
                 tvMb.setTextColor(Color.parseColor("#94A3B8"));
                 tvMb.setText("No Proxy");
                 return;
               }
               if (planMb == 0f) {
-                mbBox.setBackground(pill(Color.parseColor("#3B1217"), 10, Color.parseColor("#FF5252")));
+                mbBox.setBackground(pill(Color.parseColor("#3B1217"), 12, Color.parseColor("#FF5252")));
                 tvMb.setTextColor(Color.parseColor("#FF8A80"));
                 tvMb.setText("Set MB!");
                 return;
               }
               if (planMb < 0f) {
-                mbBox.setBackground(pill(Color.parseColor("#0F2419"), 10, Color.parseColor("#00E676")));
+                mbBox.setBackground(pill(Color.parseColor("#0F2419"), 12, Color.parseColor("#00E676")));
                 tvMb.setTextColor(Color.parseColor("#69F0AE"));
                 tvMb.setText("Unlimited");
                 return;
               }
               double leftMb = Math.max(0.0, planMb - (b / 1048576.0));
               if (leftMb <= 0.001) {
-                mbBox.setBackground(pill(Color.parseColor("#3B1217"), 10, Color.parseColor("#FF5252")));
+                mbBox.setBackground(pill(Color.parseColor("#3B1217"), 12, Color.parseColor("#FF5252")));
                 tvMb.setTextColor(Color.parseColor("#FF8A80"));
                 tvMb.setText("0 MB Left!");
               } else {
-                mbBox.setBackground(pill(Color.parseColor("#0F2419"), 10, Color.parseColor("#00E676")));
+                mbBox.setBackground(pill(Color.parseColor("#0F2419"), 12, Color.parseColor("#00E676")));
                 tvMb.setTextColor(Color.parseColor("#69F0AE"));
                 tvMb.setText(leftMb >= 1.0 ? String.format(Locale.US, "%.2f MB Left", leftMb) : String.format(Locale.US, "%.0f KB Left", leftMb * 1024.0));
               }
@@ -906,18 +909,18 @@ jobs:
             private void showProxyDialog() {
               if (isFinishing() || isDestroyed()) return;
               LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-              root.setBackground(pill(Color.parseColor("#111622"), 18, Color.parseColor("#2A3447"))); root.setPadding(dp(14), dp(12), dp(14), dp(12));
+              root.setBackground(pill(Color.parseColor("#0F1420"), 24, Color.parseColor("#2F3B55"))); root.setPadding(dp(16), dp(14), dp(16), dp(14));
 
               LinearLayout hdr = new LinearLayout(this); hdr.setOrientation(LinearLayout.HORIZONTAL); hdr.setGravity(Gravity.CENTER_VERTICAL);
               ImageView lg = new ImageView(this); lg.setImageResource(R.drawable.ic_app_badge); hdr.addView(lg, new LinearLayout.LayoutParams(dp(26), dp(26)));
               LinearLayout tc = new LinearLayout(this); tc.setOrientation(LinearLayout.VERTICAL); tc.setPadding(dp(6), 0, dp(4), 0);
-              TextView tt = new TextView(this); tt.setText("Phantom Control"); tt.setTextColor(Color.WHITE); tt.setTextSize(14f); tt.setTypeface(null, Typeface.BOLD); tc.addView(tt);
+              TextView tt = new TextView(this); tt.setText("Phantom Control"); tt.setTextColor(Color.WHITE); tt.setTextSize(15f); tt.setTypeface(null, Typeface.BOLD); tc.addView(tt);
               TextView sb = new TextView(this); sb.setText("Browser: " + curCode + " (" + curTz + ")"); sb.setTextColor(Color.parseColor("#8FA1B9")); sb.setTextSize(10f); sb.setSingleLine(true); tc.addView(sb);
               hdr.addView(tc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
               LinearLayout mbBox = new LinearLayout(this); mbBox.setOrientation(LinearLayout.HORIZONTAL); mbBox.setGravity(Gravity.CENTER_VERTICAL);
               mbBox.setPadding(dp(9), dp(4), dp(5), dp(4));
-              TextView tvMb = new TextView(this); tvMb.setTextSize(10.5f); tvMb.setTypeface(null, Typeface.BOLD);
+              TextView tvMb = new TextView(this); tvMb.setTextSize(11f); tvMb.setTypeface(null, Typeface.BOLD);
               tvMb.setPadding(0, 0, dp(6), 0);
               mbBox.addView(tvMb);
               ImageButton btnMbRef = new ImageButton(this); btnMbRef.setImageResource(R.drawable.ic_refresh);
@@ -931,16 +934,16 @@ jobs:
               LinearLayout ir = new LinearLayout(this); ir.setOrientation(LinearLayout.HORIZONTAL); ir.setGravity(Gravity.CENTER_VERTICAL); ir.setPadding(0, dp(10), 0, 0);
               EditText etP = new EditText(this); etP.setHint("Paste new proxy & tap SET..."); etP.setHintTextColor(Color.parseColor("#6B7A90"));
               etP.setTextColor(Color.WHITE); etP.setTextSize(12f); etP.setSingleLine(true);
-              etP.setBackground(pill(Color.parseColor("#1B2230"), 10, Color.parseColor("#334155"))); etP.setPadding(dp(10), dp(9), dp(10), dp(9));
+              etP.setBackground(pill(Color.parseColor("#182033"), 12, Color.parseColor("#3A4763"))); etP.setPadding(dp(10), dp(9), dp(10), dp(9));
               ir.addView(etP, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
               Button bPaste = new Button(this); bPaste.setText("PASTE"); bPaste.setTextColor(Color.WHITE); bPaste.setTextSize(10.5f); bPaste.setTypeface(null, Typeface.BOLD);
-              bPaste.setAllCaps(false); bPaste.setBackground(pill(Color.parseColor("#1E88E5"), 10, 0));
-              LinearLayout.LayoutParams lpp = new LinearLayout.LayoutParams(dp(58), dp(36)); lpp.setMarginStart(dp(5)); ir.addView(bPaste, lpp);
+              bPaste.setAllCaps(false); bPaste.setBackground(pill(Color.parseColor("#1E88E5"), 12, 0));
+              LinearLayout.LayoutParams lpp = new LinearLayout.LayoutParams(dp(62), dp(40)); lpp.setMarginStart(dp(5)); ir.addView(bPaste, lpp);
 
               Button bSetP = new Button(this); bSetP.setText("SET"); bSetP.setTextColor(Color.WHITE); bSetP.setTextSize(10.5f); bSetP.setTypeface(null, Typeface.BOLD);
-              bSetP.setAllCaps(false); bSetP.setBackground(pill(Color.parseColor("#00897B"), 10, 0));
-              LinearLayout.LayoutParams lps = new LinearLayout.LayoutParams(dp(48), dp(36)); lps.setMarginStart(dp(5)); ir.addView(bSetP, lps);
+              bSetP.setAllCaps(false); bSetP.setBackground(pill(Color.parseColor("#00A38F"), 12, 0));
+              LinearLayout.LayoutParams lps = new LinearLayout.LayoutParams(dp(52), dp(40)); lps.setMarginStart(dp(5)); ir.addView(bSetP, lps);
               root.addView(ir);
 
               LinearLayout setBadgeRow = new LinearLayout(this); setBadgeRow.setOrientation(LinearLayout.HORIZONTAL); setBadgeRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -957,7 +960,7 @@ jobs:
               root.addView(setBadgeRow, lpb);
 
               Button bTog = new Button(this); bTog.setTextColor(Color.WHITE); bTog.setTextSize(13f); bTog.setTypeface(null, Typeface.BOLD); bTog.setAllCaps(false);
-              styleTog(bTog, proxyOn); LinearLayout.LayoutParams lpt = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)); lpt.setMargins(0, dp(10), 0, dp(8));
+              styleTog(bTog, proxyOn); LinearLayout.LayoutParams lpt = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)); lpt.setMargins(0, dp(12), 0, dp(10));
               root.addView(bTog, lpt);
 
               TextView l1 = new TextView(this); l1.setText("Proxy Country Mode:"); l1.setTextColor(Color.parseColor("#CBD5E1")); l1.setTextSize(11.5f); l1.setTypeface(null, Typeface.BOLD); root.addView(l1);
@@ -969,11 +972,11 @@ jobs:
               LinearLayout cr = new LinearLayout(this); cr.setOrientation(LinearLayout.HORIZONTAL); cr.setGravity(Gravity.CENTER_VERTICAL);
               EditText etC = new EditText(this); etC.setHint("Proxy Only Code (IT, DE, US, AF, NL...)"); etC.setHintTextColor(Color.parseColor("#6B7A90"));
               etC.setTextColor(Color.WHITE); etC.setTextSize(12f); etC.setSingleLine(true); etC.setText(proxyCustomCode);
-              etC.setBackground(pill(Color.parseColor("#1B2230"), 10, Color.parseColor("#334155"))); etC.setPadding(dp(10), dp(8), dp(10), dp(8));
+              etC.setBackground(pill(Color.parseColor("#182033"), 12, Color.parseColor("#3A4763"))); etC.setPadding(dp(10), dp(8), dp(10), dp(8));
               cr.addView(etC, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
               Button bSetC = new Button(this); bSetC.setText("SET"); bSetC.setTextColor(Color.WHITE); bSetC.setTextSize(11f); bSetC.setTypeface(null, Typeface.BOLD);
-              bSetC.setAllCaps(false); bSetC.setBackground(pill(Color.parseColor("#00897B"), 10, 0));
-              LinearLayout.LayoutParams lpa = new LinearLayout.LayoutParams(dp(56), dp(36)); lpa.setMarginStart(dp(6)); cr.addView(bSetC, lpa);
+              bSetC.setAllCaps(false); bSetC.setBackground(pill(Color.parseColor("#00A38F"), 12, 0));
+              LinearLayout.LayoutParams lpa = new LinearLayout.LayoutParams(dp(58), dp(40)); lpa.setMarginStart(dp(6)); cr.addView(bSetC, lpa);
               root.addView(cr);
               if (S_CUST.equals(syncMode)) { rbCu.setChecked(true); cr.setVisibility(View.VISIBLE); } else { rbAu.setChecked(true); cr.setVisibility(View.GONE); }
 
