@@ -107,7 +107,7 @@ jobs:
           w("app/src/main/res/drawable/bg_spinner_pill.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1A202C"/><stroke android:width="1dp" android:color="#2D3748"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_dark.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1E2533"/><stroke android:width="1dp" android:color="#313B4F"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_proxy_on.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270"/><stroke android:width="1dp" android:color="#69F0AE"/><corners android:radius="10dp"/></shape>')
-          w("app/src/main/res/drawable/bg_btn_cookie.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#1E88E5" android:endColor="#1565C0" android:angle="270"/><stroke android:width="1dp" android:color="#69F0AE"/><corners android:radius="10dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_cookie.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#1E88E5" android:endColor="#1565C0" android:angle="270"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_ig.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_wipe.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#E53935" android:endColor="#B71C1C" android:angle="270"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_loading_card.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#111622"/><stroke android:width="1.5dp" android:color="#2E3B52"/><corners android:radius="18dp"/></shape>')
@@ -115,42 +115,44 @@ jobs:
           w("app/src/main/res/drawable/bg_floating_start.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270"/><stroke android:width="1.5dp" android:color="#69F0AE"/><corners android:radius="24dp"/></shape>')
 
           w("app/src/main/res/layout/activity_main.xml", """<?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B10" android:orientation="vertical">
-            <LinearLayout android:id="@+id/topBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#11151E" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="6dp" android:paddingTop="42dp" android:paddingEnd="6dp" android:paddingBottom="7dp">
-              <Spinner android:id="@+id/countrySpinner" android:layout_width="76dp" android:layout_height="36dp" android:background="@drawable/bg_spinner_pill" android:popupBackground="#1A202C" android:spinnerMode="dropdown"/>
-              <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btnRefresh" android:layout_width="34dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:background="@drawable/bg_btn_dark" android:contentDescription="Refresh" android:padding="8dp" android:scaleType="centerInside" android:src="@drawable/ic_refresh"/>
-              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnProxy" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="1" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="PROXY" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
-              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIp" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IP" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
-              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnCookie" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="1.1" android:background="@drawable/bg_btn_cookie" android:drawableTop="@drawable/ic_copy" android:drawablePadding="1dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingTop="4dp" android:paddingEnd="2dp" android:paddingBottom="2dp" android:singleLine="true" android:text="COOKIE" android:textColor="#FFFFFF" android:textSize="7.5sp" android:textStyle="bold"/>
-              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIg" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_ig" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IG" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
-              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnWipe" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.95" android:background="@drawable/bg_btn_wipe" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="WIPE" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#0D1118" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="4dp" android:paddingEnd="8dp" android:paddingBottom="4dp">
-              <ImageView android:id="@+id/imgAppBadge" android:layout_width="17dp" android:layout_height="17dp" android:layout_marginEnd="6dp" android:contentDescription="Phantom Browse" android:src="@drawable/ic_app_badge"/>
-              <TextView android:id="@+id/txtStatus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:text="Phantom Browse Initializing..." android:textColor="#00E676" android:textSize="11sp"/>
-            </LinearLayout>
-            <FrameLayout android:id="@+id/webContainer" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-              <WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="match_parent"/>
-              <LinearLayout android:id="@+id/floatingStopBubble" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="55dp" android:layout_marginEnd="16dp" android:background="@drawable/bg_floating_start" android:elevation="10dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="7dp" android:paddingEnd="8dp" android:paddingBottom="7dp" android:visibility="gone">
-                <TextView android:id="@+id/btnBubbleStop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:text="▶ START" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold"/>
-                <TextView android:id="@+id/btnBubbleDismiss" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:paddingStart="8dp" android:paddingEnd="4dp" android:text="✕" android:textColor="#FFCDD2" android:textSize="12sp" android:textStyle="bold"/>
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B10">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+              <LinearLayout android:id="@+id/topBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#11151E" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="6dp" android:paddingTop="42dp" android:paddingEnd="6dp" android:paddingBottom="7dp">
+                <Spinner android:id="@+id/countrySpinner" android:layout_width="76dp" android:layout_height="36dp" android:background="@drawable/bg_spinner_pill" android:popupBackground="#1A202C" android:spinnerMode="dropdown"/>
+                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btnRefresh" android:layout_width="34dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:background="@drawable/bg_btn_dark" android:contentDescription="Refresh" android:padding="8dp" android:scaleType="centerInside" android:src="@drawable/ic_refresh"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnProxy" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="1" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="PROXY" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIp" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IP" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnCookie" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="1.1" android:background="@drawable/bg_btn_cookie" android:drawableTop="@drawable/ic_copy" android:drawablePadding="1dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingTop="4dp" android:paddingEnd="2dp" android:paddingBottom="2dp" android:singleLine="true" android:text="COOKIE" android:textColor="#FFFFFF" android:textSize="7.5sp" android:textStyle="bold"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIg" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_ig" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IG" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnWipe" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.95" android:background="@drawable/bg_btn_wipe" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="WIPE" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
               </LinearLayout>
-              <LinearLayout android:id="@+id/loadingOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#B3090B10" android:clickable="true" android:focusable="true" android:gravity="center" android:visibility="gone">
-                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_loading_card" android:gravity="center" android:orientation="vertical" android:paddingStart="28dp" android:paddingTop="20dp" android:paddingEnd="28dp" android:paddingBottom="20dp">
-                  <ImageView android:layout_width="46dp" android:layout_height="46dp" android:src="@drawable/ic_app_badge"/>
-                  <ProgressBar android:layout_width="26dp" android:layout_height="26dp" android:layout_marginTop="10dp" android:indeterminateTint="#00E676"/>
-                  <TextView android:id="@+id/txtLoading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Net Checking..." android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"/>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#0D1118" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="4dp" android:paddingEnd="8dp" android:paddingBottom="4dp">
+                <ImageView android:id="@+id/imgAppBadge" android:layout_width="17dp" android:layout_height="17dp" android:layout_marginEnd="6dp" android:contentDescription="Phantom Browse" android:src="@drawable/ic_app_badge"/>
+                <TextView android:id="@+id/txtStatus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:text="Phantom Browse Initializing..." android:textColor="#00E676" android:textSize="11sp"/>
+              </LinearLayout>
+              <FrameLayout android:id="@+id/webContainer" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+                <WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="match_parent"/>
+                <LinearLayout android:id="@+id/floatingStopBubble" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="55dp" android:layout_marginEnd="16dp" android:background="@drawable/bg_floating_start" android:elevation="10dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="7dp" android:paddingEnd="8dp" android:paddingBottom="7dp" android:visibility="gone">
+                  <TextView android:id="@+id/btnBubbleStop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:text="▶ START" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold"/>
+                  <TextView android:id="@+id/btnBubbleDismiss" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:paddingStart="8dp" android:paddingEnd="4dp" android:text="✕" android:textColor="#FFCDD2" android:textSize="12sp" android:textStyle="bold"/>
                 </LinearLayout>
+              </FrameLayout>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/loadingOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#CC090B10" android:clickable="true" android:elevation="20dp" android:focusable="true" android:gravity="center" android:visibility="gone">
+              <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_loading_card" android:gravity="center" android:orientation="vertical" android:paddingStart="28dp" android:paddingTop="20dp" android:paddingEnd="28dp" android:paddingBottom="20dp">
+                <ImageView android:layout_width="46dp" android:layout_height="46dp" android:src="@drawable/ic_app_badge"/>
+                <ProgressBar android:layout_width="26dp" android:layout_height="26dp" android:layout_marginTop="10dp" android:indeterminateTint="#00E676"/>
+                <TextView android:id="@+id/txtLoading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Net Checking..." android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"/>
               </LinearLayout>
-              <LinearLayout android:id="@+id/startupSplashOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B10" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical" android:visibility="gone">
-                <ImageView android:layout_width="76dp" android:layout_height="76dp" android:src="@drawable/ic_app_badge"/>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="Phantom Browse" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold"/>
-                <ProgressBar android:id="@+id/splashProgress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="200dp" android:layout_height="8dp" android:layout_marginTop="20dp" android:max="100" android:progress="0" android:progressTint="#00E676"/>
-                <TextView android:id="@+id/splashPercent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="0%" android:textColor="#00E676" android:textSize="14sp" android:textStyle="bold"/>
-                <TextView android:id="@+id/splashStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Initializing System..." android:textColor="#94A3B8" android:textSize="11.5sp"/>
-              </LinearLayout>
-            </FrameLayout>
-          </LinearLayout>""")
+            </LinearLayout>
+            <LinearLayout android:id="@+id/startupSplashOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B10" android:clickable="true" android:elevation="24dp" android:focusable="true" android:gravity="center" android:orientation="vertical" android:visibility="gone">
+              <ImageView android:layout_width="76dp" android:layout_height="76dp" android:src="@drawable/ic_app_badge"/>
+              <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="Phantom Browse" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold"/>
+              <ProgressBar android:id="@+id/splashProgress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="200dp" android:layout_height="8dp" android:layout_marginTop="20dp" android:max="100" android:progress="0" android:progressTint="#00E676"/>
+              <TextView android:id="@+id/splashPercent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="0%" android:textColor="#00E676" android:textSize="14sp" android:textStyle="bold"/>
+              <TextView android:id="@+id/splashStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Initializing System..." android:textColor="#94A3B8" android:textSize="11.5sp"/>
+            </LinearLayout>
+          </FrameLayout>""")
           EOF
 
       - name: Write LocalProxyBridge.java
@@ -411,6 +413,10 @@ jobs:
           import android.content.*;
           import android.graphics.*;
           import android.graphics.drawable.GradientDrawable;
+          import android.net.ConnectivityManager;
+          import android.net.Network;
+          import android.net.NetworkCapabilities;
+          import android.net.NetworkInfo;
           import android.os.*;
           import android.text.InputType;
           import android.util.TypedValue;
@@ -491,7 +497,7 @@ jobs:
               @Override public void run() {
                 if (!isFinishing() && !isDestroyed()) {
                   if (proxyOn) { saveBytes(); updateStatus(); }
-                  handler.postDelayed(this, 1500);
+                  handler.postDelayed(this, 1200);
                 }
               }
             };
@@ -532,20 +538,36 @@ jobs:
               findViewById(R.id.btnWipe).setOnClickListener(v -> wipeAll());
 
               try { bridge.startBridge(); } catch (Exception ignored) {}
-              handler.postDelayed(ticker, 1500);
+              handler.postDelayed(ticker, 1200);
 
-              // 10-Second Minimum Full-Load Startup Screen: Ensures network, scripts, and Instagram are completely ready
-              runTenSecondLoader(() -> {
-                if (M_ALL.equals(runMode) && prefs.getBoolean(K_ACT, false) && !proxyTemplate.isEmpty() && planMb != 0f) {
-                  startProxy(false, null);
-                }
-              });
-
-              // Preload in background so it's 100% rendered before the 10-second loader ends
-              handler.postDelayed(() -> loadUrl(igUrl()), 1200L);
+              // Connect proxy FIRST (if All-Time was active) before loading Instagram -> zero IP leak!
+              runTenSecondLoader(null);
+              if (M_ALL.equals(runMode) && prefs.getBoolean(K_ACT, false) && !proxyTemplate.isEmpty() && planMb != 0f) {
+                startProxy(false, () -> loadUrl(igUrl()));
+              } else {
+                clearSysProxy(() -> loadUrl(igUrl()));
+              }
             }
 
-            private void runTenSecondLoader(final Runnable onComplete) {
+            private boolean hasInternet() {
+              try {
+                ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                if (cm == null) return true;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                  Network nw = cm.getActiveNetwork();
+                  if (nw == null) return false;
+                  NetworkCapabilities nc = cm.getNetworkCapabilities(nw);
+                  return nc != null && (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                      || nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                      || nc.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
+                } else {
+                  @SuppressWarnings("deprecation") NetworkInfo ni = cm.getActiveNetworkInfo();
+                  return ni != null && ni.isConnected();
+                }
+              } catch (Throwable ignored) { return true; }
+            }
+
+            private void runTenSecondLoader(@Nullable final Runnable onComplete) {
               if (startupSplashOverlay == null) {
                 if (onComplete != null) onComplete.run();
                 return;
@@ -557,8 +579,7 @@ jobs:
               initialPageReady = false;
 
               final long startTime = System.currentTimeMillis();
-              final long minDuration = 10000L; // Guaranteed at least 10 seconds!
-
+              final long minDuration = 10000L;
               final Handler h = new Handler(Looper.getMainLooper());
               final Runnable updater = new Runnable() {
                 @Override public void run() {
@@ -568,22 +589,24 @@ jobs:
                   splashProgress.setProgress(pct);
                   splashPercent.setText(pct + "%");
 
-                  if (pct < 20) splashStatus.setText("Initializing Security Engine (10s Boot)...");
+                  boolean netOk = hasInternet();
+                  if (!netOk && pct >= 55) splashStatus.setText("No Internet! Waiting for Network...");
+                  else if (pct < 20) splashStatus.setText("Initializing Security Engine...");
                   else if (pct < 40) splashStatus.setText("Setting Up Anti-Detection & Spoofing...");
-                  else if (pct < 60) splashStatus.setText("Starting Network Bridge & Sockets...");
+                  else if (pct < 60) splashStatus.setText("Starting Network Bridge & Proxy...");
                   else if (pct < 80) splashStatus.setText("Warming Up Chromium Engine...");
                   else if (pct < 98) splashStatus.setText("Connecting Instagram & Verifying Net...");
-                  else splashStatus.setText("All Systems 100% Active & Ready!");
+                  else splashStatus.setText(netOk ? "All Systems 100% Active & Ready!" : "Offline Mode — Check Internet");
 
-                  if (elapsed >= minDuration && (initialPageReady || elapsed >= 12000L)) {
+                  if (elapsed >= minDuration && (initialPageReady || !netOk || elapsed >= 12000L)) {
                     splashProgress.setProgress(100);
                     splashPercent.setText("100%");
-                    splashStatus.setText("All Systems 100% Active & Ready!");
+                    splashStatus.setText(netOk ? "All Systems 100% Active & Ready!" : "Offline Mode — Check Internet");
                     h.postDelayed(() -> {
                       if (isFinishing() || isDestroyed()) return;
                       startupSplashOverlay.setVisibility(View.GONE);
                       if (onComplete != null) onComplete.run();
-                    }, 350L);
+                    }, 320L);
                   } else {
                     h.postDelayed(this, 100L);
                   }
@@ -601,11 +624,8 @@ jobs:
                 @Override public boolean onTouch(View v, MotionEvent e) {
                   switch (e.getAction()) {
                     case MotionEvent.ACTION_DOWN:
-                      dX = v.getX() - e.getRawX();
-                      dY = v.getY() - e.getRawY();
-                      sRawX = e.getRawX();
-                      sRawY = e.getRawY();
-                      isDrag = false;
+                      dX = v.getX() - e.getRawX(); dY = v.getY() - e.getRawY();
+                      sRawX = e.getRawX(); sRawY = e.getRawY(); isDrag = false;
                       return true;
                     case MotionEvent.ACTION_MOVE:
                       if (Math.hypot(e.getRawX() - sRawX, e.getRawY() - sRawY) > 15 || isDrag) {
@@ -646,10 +666,7 @@ jobs:
 
             private void updateFloatingBubbleState() {
               if (floatingStopBubble == null) return;
-              if (!showMiniBubble) {
-                floatingStopBubble.setVisibility(View.GONE);
-                return;
-              }
+              if (!showMiniBubble) { floatingStopBubble.setVisibility(View.GONE); return; }
               floatingStopBubble.setVisibility(View.VISIBLE);
               if (proxyOn) {
                 floatingStopBubble.setBackgroundResource(R.drawable.bg_floating_stop);
@@ -709,7 +726,7 @@ jobs:
                 if (curUrl != null && curUrl.contains("/accounts/login")) loadUrl(igUrl());
                 else webView.reload();
               } else {
-                showLoading("Net Checking...");
+                showLoading(hasInternet() ? "Net Checking..." : "No Internet!");
                 injectJs(webView);
                 if (proxyOn) verifyIp(() -> hideLoading());
                 else { updateStatus(); handler.postDelayed(this::hideLoading, 850); }
@@ -951,7 +968,7 @@ jobs:
               } else {
                 mbBox.setBackground(pill(Color.parseColor("#0F2419"), 10, Color.parseColor("#00E676")));
                 tvMb.setTextColor(Color.parseColor("#69F0AE"));
-                tvMb.setText(String.format(Locale.US, "%.1f MB Left", leftMb));
+                tvMb.setText(String.format(Locale.US, "%.2f MB Left", leftMb));
               }
             }
 
@@ -961,7 +978,7 @@ jobs:
               if (planMb == 0f) return "Set MB!";
               if (planMb < 0f) return "Used: " + fmtBytes(b) + " (Unl)";
               double leftMb = Math.max(0.0, planMb - (b / 1048576.0));
-              return String.format(Locale.US, "Used: %s | Left: %.1fMB", fmtBytes(b), leftMb);
+              return String.format(Locale.US, "Used: %s | Left: %.2fMB", fmtBytes(b), leftMb);
             }
 
             private void updateSetBadge(LinearLayout row, TextView dot, TextView txt) {
@@ -1138,6 +1155,18 @@ jobs:
               AlertDialog dlg = new AlertDialog.Builder(this).setView(root).create();
               if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
 
+              final Runnable dlgTicker = new Runnable() {
+                @Override public void run() {
+                  if (dlg.isShowing() && !isFinishing() && !isDestroyed()) {
+                    styleMbBox(mbBox, tvMb);
+                    updateSetBadge(setBadgeRow, tvDot, tvSetTxt);
+                    handler.postDelayed(this, 1200);
+                  }
+                }
+              };
+              handler.postDelayed(dlgTicker, 1200);
+              dlg.setOnDismissListener(d -> handler.removeCallbacks(dlgTicker));
+
               tvMb.setOnClickListener(v -> {
                 if (proxyTemplate.isEmpty()) { Toast.makeText(this, "Paste & SET proxy first!", Toast.LENGTH_SHORT).show(); return; }
                 promptMandatoryMb(proxyTemplate, false, () -> { styleMbBox(mbBox, tvMb); updateStatus(); });
@@ -1147,7 +1176,7 @@ jobs:
                 final String[] dots = {"•", "• •", "• • •", "• • • •"};
                 for (int i = 0; i < dots.length; i++) {
                   final String dt = dots[i];
-                  handler.postDelayed(() -> { if (dlg.isShowing()) tvMb.setText(dt); }, i * 160L);
+                  handler.postDelayed(() -> { if (dlg.isShowing()) tvMb.setText(dt); }, i * 150L);
                 }
                 handler.postDelayed(() -> {
                   if (dlg.isShowing()) {
@@ -1155,7 +1184,7 @@ jobs:
                     updateSetBadge(setBadgeRow, tvDot, tvSetTxt);
                     updateStatus();
                   }
-                }, 700L);
+                }, 680L);
                 if (proxyOn) verifyIp(() -> {
                   if (dlg.isShowing()) { styleMbBox(mbBox, tvMb); updateSetBadge(setBadgeRow, tvDot, tvSetTxt); }
                 });
@@ -1255,14 +1284,6 @@ jobs:
               dlg.show();
             }
 
-            private String extractRegion(String raw) {
-              if (raw == null) return "";
-              Matcher m = Pattern.compile("(?:region|country|cc|loc)[-_]([A-Za-z]{2})(?:[^A-Za-z]|$)", Pattern.CASE_INSENSITIVE).matcher(raw);
-              if (!m.find() || m.group(1) == null) return "";
-              String code = m.group(1).toUpperCase(Locale.US);
-              return CMAP.containsKey(code) ? code : "";
-            }
-
             private void startProxy(boolean showLoader, @Nullable Runnable onReady) {
               if (proxyTemplate == null || proxyTemplate.isEmpty() || planMb == 0f) { if (onReady != null) onReady.run(); return; }
               String targetCode = effectiveProxyCode();
@@ -1284,9 +1305,9 @@ jobs:
                   runOnUiThread(() -> {
                     updateStatus();
                     updateFloatingBubbleState();
-                    if (webView != null && (webView.getUrl() == null || "about:blank".equals(webView.getUrl()))) loadUrl(igUrl());
+                    if (onReady != null) onReady.run();
                   });
-                  verifyIp(() -> { hideLoading(); if (onReady != null) onReady.run(); });
+                  verifyIp(() -> hideLoading());
                 } catch (Exception e) {
                   runOnUiThread(() -> { hideLoading(); Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show(); if (onReady != null) onReady.run(); });
                 }
@@ -1296,7 +1317,6 @@ jobs:
             private void stopProxy(@Nullable Runnable onDone) {
               saveBytes();
               proxyOn = false; autoStopSched = false; exitIp = ""; lastPingMs = "";
-              if (floatingStopBubble != null) floatingStopBubble.setVisibility(View.GONE);
               prefs.edit().putBoolean(K_ACT, false).apply(); bridge.setUpstream(null);
               clearSysProxy(() -> {
                 updateFloatingBubbleState();
@@ -1320,7 +1340,7 @@ jobs:
                 Proxy jp = new Proxy(Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", port));
                 String ip = "", cc = "";
                 long t0 = System.currentTimeMillis();
-                String[] urls = {"https://ipwho.is/", "http://ip-api.com/json/?fields=status,countryCode,query", "https://ipapi.co/json/"};
+                String[] urls = {"https://ipwho.is/", "https://ipapi.co/json/", "http://ip-api.com/json/?fields=status,countryCode,query"};
                 for (String u : urls) {
                   if (!ip.isEmpty()) break;
                   try {
@@ -1393,7 +1413,9 @@ jobs:
             }
             private void wipeAll() {
               bridge.resetSessionBytes(); saveBytes(); autoStopSched = false; pageHasError = false;
-              if (floatingStopBubble != null) floatingStopBubble.setVisibility(View.GONE);
+              showMiniBubble = false;
+              prefs.edit().putBoolean(K_BUBBLE, false).apply();
+              updateFloatingBubbleState();
               try {
                 webView.stopLoading();
                 webView.evaluateJavascript("try{if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister();});});}}catch(e){}", null);
@@ -1407,11 +1429,11 @@ jobs:
                   proxyTemplate = ""; proxyDead = false; planMb = 0f;
                   prefs.edit().remove(K_TPL).remove(K_PLAN_MB).apply();
                   stopProxy(null);
+                } else {
+                  updateStatus();
                 }
-                runTenSecondLoader(() -> {
-                  loadUrl(igUrl());
-                  Toast.makeText(this, "Wiped & Cleaned 100%", Toast.LENGTH_SHORT).show();
-                });
+                runTenSecondLoader(() -> Toast.makeText(this, "Wiped & Cleaned 100%", Toast.LENGTH_SHORT).show());
+                handler.postDelayed(() -> loadUrl(igUrl()), 800L);
               }));
             }
             private void randomizeFp() {
@@ -1510,6 +1532,7 @@ jobs:
           if os.path.exists(mf):
               m = re.sub(r'\s+package="[^"]*"', "", open(mf, encoding="utf-8").read())
               if "android.permission.INTERNET" not in m: m = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.INTERNET" />', m, count=1)
+              if "android.permission.ACCESS_NETWORK_STATE" not in m: m = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />', m, count=1)
               if "usesCleartextTraffic" not in m: m = re.sub(r"(<application\b)", r'\1 android:usesCleartextTraffic="true"', m, count=1)
               for attr, val in [("label", "Phantom Browse"), ("icon", "@mipmap/ic_launcher"), ("roundIcon", "@mipmap/ic_launcher_round")]:
                   m = re.sub(rf'android:{attr}="[^"]*"', f'android:{attr}="{val}"', m) if re.search(rf'android:{attr}="[^"]*"', m) else re.sub(r"(<application\b)", rf'\1 android:{attr}="{val}"', m, count=1)
