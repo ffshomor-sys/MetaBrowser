@@ -26,643 +26,358 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Unzip MetaBrowser project
+      - name: Unzip and prepare resources, icons, and layout
         run: |
           unzip -o MetaBrowser.zip
-          mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26 app/src/main/java/com/secure/metabrowser
+          rm -rf app/src/main/res/mipmap-* app/src/main/res/drawable*/ic_launcher*
+          mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26 app/src/main/res/mipmap-anydpi-v33 app/src/main/java/com/secure/metabrowser
+          python3 - << 'EOF'
+          import os, struct, zlib
 
-      - name: Create UI drawables, icons, and logo
-        run: |
-          cat << 'EOF' > app/src/main/res/drawable/ic_copy.xml
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="12dp" android:height="12dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#FFFFFF" android:pathData="M16,1H4C2.9,1 2,1.9 2,3v14h2V3h12V1zM19,5H8C6.9,5 6,5.9 6,7v14c0,1.1 0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7C21,5.9 20.1,5 19,5zM19,21H8V7h11V21z" />
-          </vector>
+          def w(p, s):
+              os.makedirs(os.path.dirname(p), exist_ok=True)
+              open(p, "w", encoding="utf-8").write(s.lstrip("\n"))
+
+          w("app/src/main/res/drawable/ic_copy.xml", """
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="12dp" android:height="12dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:fillColor="#FFFFFF" android:pathData="M16,1H4C2.9,1 2,1.9 2,3v14h2V3h12V1zM19,5H8C6.9,5 6,5.9 6,7v14c0,1.1 0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7C21,5.9 20.1,5 19,5zM19,21H8V7h11V21z"/>
+          </vector>""")
+
+          w("app/src/main/res/drawable/ic_refresh.xml", """
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:fillColor="#E2E8F0" android:pathData="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z"/>
+          </vector>""")
+
+          w("app/src/main/res/drawable/ic_logo_bg.xml", """
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#0B0F17" android:pathData="M0,0h108v108h-108z"/>
+            <path android:fillColor="#111927" android:pathData="M0,0 L108,0 L108,54 L0,84 Z"/>
+          </vector>""")
+
+          w("app/src/main/res/drawable/ic_logo_fg.xml", """
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#00E676" android:pathData="M54,22 L78,32 V52 C78,67.5 67.8,81 54,85 C40.2,81 30,67.5 30,52 V32 L54,22 Z"/>
+            <path android:fillColor="#0B0F17" android:pathData="M54,27.5 L72.5,35.5 V51.5 C72.5,64 64.5,75 54,78.5 C43.5,75 35.5,64 35.5,51.5 V35.5 L54,27.5 Z"/>
+            <path android:fillColor="#00B0FF" android:pathData="M54,40 A12,12 0 1,0 54,64 A12,12 0 1,0 54,40 Z M54,45 A7,7 0 1,1 54,59 A7,7 0 1,1 54,45 Z"/>
+            <path android:fillColor="#00E676" android:pathData="M54,48.5 A3.5,3.5 0 1,0 54,55.5 A3.5,3.5 0 1,0 54,48.5 Z"/>
+          </vector>""")
+
+          w("app/src/main/res/drawable/ic_app_badge.xml", """
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#111927" android:pathData="M24,6 h60 a18,18 0 0 1 18,18 v60 a18,18 0 0 1 -18,18 h-60 a18,18 0 0 1 -18,-18 v-60 a18,18 0 0 1 18,-18 z"/>
+            <path android:fillColor="#00E676" android:pathData="M54,18 L84,31 V53 C84,71 71,86 54,91 C37,86 24,71 24,53 V31 L54,18 Z"/>
+            <path android:fillColor="#0B0F17" android:pathData="M54,25 L77,35 V52.5 C77,67 67,79 54,83 C41,79 31,67 31,52.5 V35 L54,25 Z"/>
+            <path android:fillColor="#00B0FF" android:pathData="M54,39 A13,13 0 1,0 54,65 A13,13 0 1,0 54,39 Z M54,44.5 A7.5,7.5 0 1,1 54,59.5 A7.5,7.5 0 1,1 54,44.5 Z"/>
+            <path android:fillColor="#00E676" android:pathData="M54,48.5 A3.5,3.5 0 1,0 54,55.5 A3.5,3.5 0 1,0 54,48.5 Z"/>
+          </vector>""")
+
+          ai = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/ic_logo_bg"/><foreground android:drawable="@drawable/ic_logo_fg"/>'
+          for d in ["mipmap-anydpi-v26", "mipmap-anydpi-v33"]:
+              extra = '<monochrome android:drawable="@drawable/ic_logo_fg"/>' if "33" in d else ""
+              for n in ["ic_launcher.xml", "ic_launcher_round.xml"]:
+                  w(f"app/src/main/res/{d}/{n}", ai + extra + "</adaptive-icon>")
+
+          def make_png(sz, p):
+              rows = []; c = (sz - 1) / 2.0
+              for y in range(sz):
+                  row = bytearray([0])
+                  for x in range(sz):
+                      d = ((x - c)**2 + (y - c)**2)**0.5
+                      col = (11, 15, 23, 255)
+                      if abs(x - c) <= sz * 0.38 and abs(y - c) <= sz * 0.40:
+                          if sz * 0.28 <= d <= sz * 0.36: col = (0, 230, 118, 255)
+                          elif sz * 0.09 <= d <= sz * 0.16: col = (0, 176, 255, 255)
+                          elif d <= sz * 0.07: col = (0, 230, 118, 255)
+                      row.extend(col)
+                  rows.append(bytes(row))
+              def ck(t, d): return struct.pack("!I", len(d)) + t + d + struct.pack("!I", zlib.crc32(t + d) & 0xffffffff)
+              ihdr = struct.pack("!IIBBBBB", sz, sz, 8, 6, 0, 0, 0)
+              os.makedirs(os.path.dirname(p), exist_ok=True)
+              open(p, "wb").write(b"\x89PNG\r\n\x1a\n" + ck(b"IHDR", ihdr) + ck(b"IDAT", zlib.compress(b"".join(rows), 9)) + ck(b"IEND", b""))
+
+          for fd, sz in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
+              make_png(sz, f"app/src/main/res/{fd}/ic_launcher.png")
+              make_png(sz, f"app/src/main/res/{fd}/ic_launcher_round.png")
+
+          w("app/src/main/res/drawable/bg_spinner_pill.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1A202C"/><stroke android:width="1dp" android:color="#2D3748"/><corners android:radius="10dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_dark.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1E2533"/><stroke android:width="1dp" android:color="#313B4F"/><corners android:radius="10dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_proxy_on.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270"/><stroke android:width="1dp" android:color="#69F0AE"/><corners android:radius="10dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_cookie.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#1E88E5" android:endColor="#1565C0" android:angle="270"/><corners android:radius="10dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_ig.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45"/><corners android:radius="10dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_wipe.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#E53935" android:endColor="#B71C1C" android:angle="270"/><corners android:radius="10dp"/></shape>')
+
+          w("app/src/main/res/layout/activity_main.xml", """<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B10" android:orientation="vertical">
+            <LinearLayout android:id="@+id/topBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#11151E" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="6dp" android:paddingTop="42dp" android:paddingEnd="6dp" android:paddingBottom="7dp">
+              <Spinner android:id="@+id/countrySpinner" android:layout_width="76dp" android:layout_height="36dp" android:background="@drawable/bg_spinner_pill" android:popupBackground="#1A202C" android:spinnerMode="dropdown"/>
+              <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btnRefresh" android:layout_width="34dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:background="@drawable/bg_btn_dark" android:contentDescription="Refresh" android:padding="8dp" android:scaleType="centerInside" android:src="@drawable/ic_refresh"/>
+              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnProxy" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="1" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="PROXY" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
+              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIp" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IP" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
+              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnCookie" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="1.1" android:background="@drawable/bg_btn_cookie" android:drawableTop="@drawable/ic_copy" android:drawablePadding="1dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingTop="4dp" android:paddingEnd="2dp" android:paddingBottom="2dp" android:singleLine="true" android:text="COOKIE" android:textColor="#FFFFFF" android:textSize="7.5sp" android:textStyle="bold"/>
+              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIg" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_ig" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IG" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
+              <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnWipe" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.95" android:background="@drawable/bg_btn_wipe" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="WIPE" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#0D1118" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="4dp" android:paddingEnd="8dp" android:paddingBottom="4dp">
+              <ImageView android:id="@+id/imgAppBadge" android:layout_width="17dp" android:layout_height="17dp" android:layout_marginEnd="6dp" android:contentDescription="Phantom Browse" android:src="@drawable/ic_app_badge"/>
+              <TextView android:id="@+id/txtStatus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:text="Phantom Browse Initializing..." android:textColor="#00E676" android:textSize="11sp"/>
+            </LinearLayout>
+            <WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+          </LinearLayout>""")
           EOF
 
-          cat << 'EOF' > app/src/main/res/drawable/ic_refresh.xml
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#E2E8F0" android:pathData="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z" />
-          </vector>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/ic_logo_bg.xml
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#0B0F17" android:pathData="M0,0h108v108h-108z" />
-              <path android:fillColor="#111927" android:pathData="M0,0 L108,0 L108,54 L0,84 Z" />
-          </vector>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/ic_logo_fg.xml
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#00E676" android:pathData="M54,20 L80,31 V52 C80,69 68.8,83.6 54,88 C39.2,83.6 28,69 28,52 V31 L54,20 Z" />
-              <path android:fillColor="#0B0F17" android:pathData="M54,26 L74,34.5 V51.5 C74,65.2 65.4,77.1 54,81 C42.6,77.1 34,65.2 34,51.5 V34.5 L54,26 Z" />
-              <path android:fillColor="#00B0FF" android:pathData="M54,39 A13,13 0 1,0 54,65 A13,13 0 1,0 54,39 Z M54,44 A8,8 0 1,1 54,60 A8,8 0 1,1 54,44 Z" />
-              <path android:fillColor="#00E676" android:pathData="M54,48 A4,4 0 1,0 54,56 A4,4 0 1,0 54,48 Z" />
-          </vector>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@drawable/ic_logo_bg" />
-              <foreground android:drawable="@drawable/ic_logo_fg" />
-          </adaptive-icon>
-          EOF
-
-          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_spinner_pill.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#1A202C" />
-              <stroke android:width="1dp" android:color="#2D3748" />
-              <corners android:radius="10dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_btn_dark.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#1E2533" />
-              <stroke android:width="1dp" android:color="#313B4F" />
-              <corners android:radius="10dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_btn_proxy_on.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270" />
-              <stroke android:width="1dp" android:color="#69F0AE" />
-              <corners android:radius="10dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_btn_cookie.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <gradient android:startColor="#1E88E5" android:endColor="#1565C0" android:angle="270" />
-              <corners android:radius="10dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_btn_ig.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45" />
-              <corners android:radius="10dp" />
-          </shape>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/bg_btn_wipe.xml
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <gradient android:startColor="#E53935" android:endColor="#B71C1C" android:angle="270" />
-              <corners android:radius="10dp" />
-          </shape>
-          EOF
-
-      - name: Overwrite activity_main.xml
-        run: |
-          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"
-              android:background="#090B10"
-              android:orientation="vertical">
-
-              <LinearLayout
-                  android:id="@+id/topBar"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:background="#11151E"
-                  android:gravity="center_vertical"
-                  android:orientation="horizontal"
-                  android:paddingStart="6dp"
-                  android:paddingTop="42dp"
-                  android:paddingEnd="6dp"
-                  android:paddingBottom="7dp">
-
-                  <Spinner
-                      android:id="@+id/countrySpinner"
-                      android:layout_width="76dp"
-                      android:layout_height="36dp"
-                      android:background="@drawable/bg_spinner_pill"
-                      android:popupBackground="#1A202C"
-                      android:spinnerMode="dropdown" />
-
-                  <androidx.appcompat.widget.AppCompatImageButton
-                      android:id="@+id/btnRefresh"
-                      android:layout_width="34dp"
-                      android:layout_height="36dp"
-                      android:layout_marginStart="3dp"
-                      android:background="@drawable/bg_btn_dark"
-                      android:contentDescription="Refresh"
-                      android:padding="8dp"
-                      android:scaleType="centerInside"
-                      android:src="@drawable/ic_refresh" />
-
-                  <androidx.appcompat.widget.AppCompatButton
-                      android:id="@+id/btnProxy"
-                      android:layout_width="0dp"
-                      android:layout_height="36dp"
-                      android:layout_marginStart="3dp"
-                      android:layout_weight="1"
-                      android:background="@drawable/bg_btn_dark"
-                      android:minWidth="0dp"
-                      android:minHeight="0dp"
-                      android:padding="2dp"
-                      android:singleLine="true"
-                      android:text="PROXY"
-                      android:textColor="#FFFFFF"
-                      android:textSize="8.5sp"
-                      android:textStyle="bold" />
-
-                  <androidx.appcompat.widget.AppCompatButton
-                      android:id="@+id/btnIp"
-                      android:layout_width="0dp"
-                      android:layout_height="36dp"
-                      android:layout_marginStart="3dp"
-                      android:layout_weight="0.8"
-                      android:background="@drawable/bg_btn_dark"
-                      android:minWidth="0dp"
-                      android:minHeight="0dp"
-                      android:padding="2dp"
-                      android:singleLine="true"
-                      android:text="IP"
-                      android:textColor="#FFFFFF"
-                      android:textSize="8.5sp"
-                      android:textStyle="bold" />
-
-                  <androidx.appcompat.widget.AppCompatButton
-                      android:id="@+id/btnCookie"
-                      android:layout_width="0dp"
-                      android:layout_height="36dp"
-                      android:layout_marginStart="3dp"
-                      android:layout_weight="1.1"
-                      android:background="@drawable/bg_btn_cookie"
-                      android:drawableTop="@drawable/ic_copy"
-                      android:drawablePadding="1dp"
-                      android:minWidth="0dp"
-                      android:minHeight="0dp"
-                      android:paddingStart="2dp"
-                      android:paddingTop="4dp"
-                      android:paddingEnd="2dp"
-                      android:paddingBottom="2dp"
-                      android:singleLine="true"
-                      android:text="COOKIE"
-                      android:textColor="#FFFFFF"
-                      android:textSize="7.5sp"
-                      android:textStyle="bold" />
-
-                  <androidx.appcompat.widget.AppCompatButton
-                      android:id="@+id/btnIg"
-                      android:layout_width="0dp"
-                      android:layout_height="36dp"
-                      android:layout_marginStart="3dp"
-                      android:layout_weight="0.8"
-                      android:background="@drawable/bg_btn_ig"
-                      android:minWidth="0dp"
-                      android:minHeight="0dp"
-                      android:padding="2dp"
-                      android:singleLine="true"
-                      android:text="IG"
-                      android:textColor="#FFFFFF"
-                      android:textSize="8.5sp"
-                      android:textStyle="bold" />
-
-                  <androidx.appcompat.widget.AppCompatButton
-                      android:id="@+id/btnWipe"
-                      android:layout_width="0dp"
-                      android:layout_height="36dp"
-                      android:layout_marginStart="3dp"
-                      android:layout_weight="0.95"
-                      android:background="@drawable/bg_btn_wipe"
-                      android:minWidth="0dp"
-                      android:minHeight="0dp"
-                      android:padding="2dp"
-                      android:singleLine="true"
-                      android:text="WIPE"
-                      android:textColor="#FFFFFF"
-                      android:textSize="8.5sp"
-                      android:textStyle="bold" />
-              </LinearLayout>
-
-              <TextView
-                  android:id="@+id/txtStatus"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:background="#0D1118"
-                  android:ellipsize="end"
-                  android:paddingStart="10dp"
-                  android:paddingTop="4dp"
-                  android:paddingEnd="10dp"
-                  android:paddingBottom="4dp"
-                  android:singleLine="true"
-                  android:text="Phantom Browse Initializing..."
-                  android:textColor="#00E676"
-                  android:textSize="11sp" />
-
-              <WebView
-                  android:id="@+id/webView"
-                  android:layout_width="match_parent"
-                  android:layout_height="0dp"
-                  android:layout_weight="1" />
-
-          </LinearLayout>
-          EOF
-
-      - name: Create LocalProxyBridge.java
+      - name: Write LocalProxyBridge.java
         run: |
           cat << 'EOF' > app/src/main/java/com/secure/metabrowser/LocalProxyBridge.java
           package com.secure.metabrowser;
-
           import android.util.Base64;
           import java.io.*;
           import java.net.*;
           import java.nio.charset.StandardCharsets;
           import java.util.Locale;
           import java.util.concurrent.*;
+          import java.util.concurrent.atomic.AtomicLong;
           import java.util.regex.*;
 
           public class LocalProxyBridge {
+            public enum Protocol { AUTO, HTTP, SOCKS5 }
+            public static class UpstreamConfig {
+              public final String host, username, password;
+              public final int port;
+              public final Protocol protocol;
+              public UpstreamConfig(String h, int p, String u, String pw, Protocol pr) {
+                host = h; port = p; username = u != null ? u : ""; password = pw != null ? pw : ""; protocol = pr != null ? pr : Protocol.AUTO;
+              }
+              public static UpstreamConfig parse(String raw, Protocol pref) {
+                if (raw == null) return null;
+                String s = raw.trim(); if (s.isEmpty()) return null;
+                Protocol det = pref != null ? pref : Protocol.AUTO;
+                String lo = s.toLowerCase(Locale.US);
+                if (lo.startsWith("socks5://") || lo.startsWith("socks5h://") || lo.startsWith("socks://")) { det = Protocol.SOCKS5; s = s.substring(s.indexOf("://") + 3); }
+                else if (lo.startsWith("http://") || lo.startsWith("https://")) { det = Protocol.HTTP; s = s.substring(s.indexOf("://") + 3); }
+                if (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+                String h = "", u = "", pw = ""; int p = -1;
+                if (s.contains("@")) {
+                  int at = s.lastIndexOf('@'); String au = s.substring(0, at);
+                  String[] ad = s.substring(at + 1).split(":", 2); if (ad.length != 2) return null;
+                  h = ad[0].trim(); p = parsePort(ad[1]);
+                  int c = au.indexOf(':'); if (c >= 0) { u = au.substring(0, c); pw = au.substring(c + 1); } else u = au;
+                } else {
+                  String[] ps = s.split(":", 4); if (ps.length < 2) return null;
+                  h = ps[0].trim(); p = parsePort(ps[1]);
+                  if (ps.length >= 3) u = ps[2].trim();
+                  if (ps.length >= 4) pw = ps[3];
+                }
+                return (h.isEmpty() || p <= 0 || p > 65535) ? null : new UpstreamConfig(h, p, u, pw, det);
+              }
+              private static int parsePort(String p) { try { return Integer.parseInt(p.replaceAll("[^0-9]", "")); } catch (Exception e) { return -1; } }
+            }
 
-              public enum Protocol { AUTO, HTTP, SOCKS5 }
+            private static final Pattern IPV4 = Pattern.compile("^((25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(25[0-5]|2[0-4]\\d|[01]?\\d\\d?)$");
+            private final ExecutorService exec = Executors.newCachedThreadPool();
+            private final AtomicLong bytes = new AtomicLong(0);
+            private ServerSocket ss;
+            private volatile boolean running = false;
+            private volatile UpstreamConfig upstream = null;
+            private volatile Protocol cachedProto = Protocol.AUTO;
+            private int localPort = -1;
 
-              public static class UpstreamConfig {
-                  public final String host, username, password;
-                  public final int port;
-                  public final Protocol protocol;
+            public long getSessionBytes() { return bytes.get(); }
+            public void resetSessionBytes() { bytes.set(0); }
+            public int getLocalPort() { return localPort; }
+            public synchronized void setUpstream(UpstreamConfig c) { upstream = c; cachedProto = Protocol.AUTO; }
+            public synchronized void stopBridge() { running = false; upstream = null; if (ss != null) try { ss.close(); } catch (IOException ignored) {} }
 
-                  public UpstreamConfig(String host, int port, String username, String password, Protocol protocol) {
-                      this.host = host;
-                      this.port = port;
-                      this.username = username != null ? username : "";
-                      this.password = password != null ? password : "";
-                      this.protocol = protocol != null ? protocol : Protocol.AUTO;
+            public synchronized int startBridge() throws IOException {
+              if (running && ss != null && !ss.isClosed()) return localPort;
+              ss = new ServerSocket(0, 64, InetAddress.getByName("127.0.0.1"));
+              localPort = ss.getLocalPort(); running = true;
+              Thread t = new Thread(() -> {
+                while (running && ss != null && !ss.isClosed()) {
+                  try { Socket c = ss.accept(); exec.execute(() -> handle(c)); }
+                  catch (IOException e) { if (!running) break; }
+                }
+              }, "BridgeAccept");
+              t.setDaemon(true); t.start();
+              return localPort;
+            }
+
+            private void handle(Socket client) {
+              Socket up = null;
+              try {
+                client.setSoTimeout(30000);
+                InputStream cIn = client.getInputStream(); OutputStream cOut = client.getOutputStream();
+                byte[] hb = readHdr(cIn); if (hb == null || hb.length == 0) { closeQ(client); return; }
+                String hs = new String(hb, StandardCharsets.ISO_8859_1);
+                String[] lines = hs.split("\r\n"), req = lines[0].split(" ");
+                if (req.length < 2) { send502(cOut); closeQ(client); return; }
+                boolean isCon = "CONNECT".equalsIgnoreCase(req[0]);
+                String tgt = req[1], tH = ""; int tP = isCon ? 443 : 80;
+                if (isCon) {
+                  int c = tgt.lastIndexOf(':');
+                  if (c > 0) { tH = tgt.substring(0, c); tP = safePort(tgt.substring(c + 1), 443); } else tH = tgt;
+                } else if (tgt.startsWith("http://") || tgt.startsWith("https://")) {
+                  String ns = tgt.substring(tgt.indexOf("://") + 3); int sl = ns.indexOf('/');
+                  String hp = sl >= 0 ? ns.substring(0, sl) : ns; int c = hp.lastIndexOf(':');
+                  if (c > 0) { tH = hp.substring(0, c); tP = safePort(hp.substring(c + 1), 80); } else tH = hp;
+                } else {
+                  for (String l : lines) if (l.toLowerCase(Locale.US).startsWith("host:")) {
+                    String hp = l.substring(5).trim(); int c = hp.lastIndexOf(':');
+                    if (c > 0) { tH = hp.substring(0, c); tP = safePort(hp.substring(c + 1), 80); } else tH = hp;
+                    break;
                   }
+                }
+                UpstreamConfig cfg = this.upstream;
+                if (cfg == null || tH.isEmpty()) { send502(cOut); closeQ(client); return; }
+                Protocol pr = cfg.protocol;
+                if (pr == Protocol.AUTO && cachedProto != Protocol.AUTO) pr = cachedProto;
+                if (pr == Protocol.SOCKS5) { up = openSocks5(cfg, tH, tP, false); finishTun(isCon, lines, up, cOut); }
+                else if (pr == Protocol.HTTP) { up = openHttp(cfg, tH, tP, isCon, hs, cOut); }
+                else {
+                  try { up = openSocks5(cfg, tH, tP, true); cachedProto = Protocol.SOCKS5; finishTun(isCon, lines, up, cOut); }
+                  catch (NotSocks5 ns) { up = openHttp(cfg, tH, tP, isCon, hs, cOut); cachedProto = Protocol.HTTP; }
+                }
+                client.setSoTimeout(120000); up.setSoTimeout(120000);
+                Thread rt = new Thread(() -> copy(client, up), "Relay"); rt.setDaemon(true); rt.start();
+                copy(up, client); closeQ(client); closeQ(up);
+              } catch (Exception e) {
+                try { send502(client.getOutputStream()); } catch (Exception ignored) {}
+                closeQ(up); closeQ(client);
+              }
+            }
 
-                  public static UpstreamConfig parse(String rawInput, Protocol preferred) {
-                      if (rawInput == null) return null;
-                      String s = rawInput.trim();
-                      if (s.isEmpty()) return null;
-                      Protocol detected = preferred != null ? preferred : Protocol.AUTO;
-                      String lower = s.toLowerCase(Locale.US);
-                      if (lower.startsWith("socks5://") || lower.startsWith("socks5h://") || lower.startsWith("socks://")) {
-                          detected = Protocol.SOCKS5;
-                          s = s.substring(s.indexOf("://") + 3);
-                      } else if (lower.startsWith("http://") || lower.startsWith("https://")) {
-                          detected = Protocol.HTTP;
-                          s = s.substring(s.indexOf("://") + 3);
-                      }
-                      if (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+            private void finishTun(boolean isCon, String[] lines, Socket up, OutputStream cOut) throws IOException {
+              if (!isCon) { byte[] ob = cleanReq(lines); up.getOutputStream().write(ob); up.getOutputStream().flush(); bytes.addAndGet(ob.length); }
+              else { cOut.write("HTTP/1.1 200 Connection Established\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1)); cOut.flush(); }
+            }
 
-                      String host = "", user = "", pass = "";
-                      int port = -1;
-                      if (s.contains("@")) {
-                          int at = s.lastIndexOf('@');
-                          String auth = s.substring(0, at);
-                          String[] addr = s.substring(at + 1).split(":", 2);
-                          if (addr.length != 2) return null;
-                          host = addr[0].trim();
-                          port = parsePort(addr[1]);
-                          int c = auth.indexOf(':');
-                          if (c >= 0) { user = auth.substring(0, c); pass = auth.substring(c + 1); }
-                          else user = auth;
-                      } else {
-                          String[] p = s.split(":", 4);
-                          if (p.length < 2) return null;
-                          host = p[0].trim();
-                          port = parsePort(p[1]);
-                          if (p.length >= 3) user = p[2].trim();
-                          if (p.length >= 4) pass = p[3];
-                      }
-                      if (host.isEmpty() || port <= 0 || port > 65535) return null;
-                      return new UpstreamConfig(host, port, user, pass, detected);
+            private static class NotSocks5 extends IOException { NotSocks5(String m) { super(m); } }
+
+            private Socket openSocks5(UpstreamConfig cfg, String host, int port, boolean probe) throws IOException {
+              Socket s = new Socket();
+              try {
+                s.connect(new InetSocketAddress(cfg.host, cfg.port), 10000);
+                s.setSoTimeout(probe ? 2500 : 15000);
+                InputStream in = s.getInputStream(); OutputStream out = s.getOutputStream();
+                boolean auth = !cfg.username.isEmpty();
+                out.write(auth ? new byte[]{0x05, 0x02, 0x00, 0x02} : new byte[]{0x05, 0x01, 0x00}); out.flush();
+                byte[] gr = readExact(in, 2);
+                if (gr[0] != 0x05) throw new NotSocks5("Not SOCKS5");
+                s.setSoTimeout(15000);
+                int m = gr[1] & 0xFF;
+                if (m == 0x02) {
+                  if (!auth) throw new IOException("Auth req");
+                  byte[] u = cfg.username.getBytes(StandardCharsets.UTF_8), p = cfg.password.getBytes(StandardCharsets.UTF_8);
+                  byte[] ar = new byte[3 + u.length + p.length];
+                  ar[0] = 0x01; ar[1] = (byte) u.length; System.arraycopy(u, 0, ar, 2, u.length);
+                  ar[2 + u.length] = (byte) p.length; System.arraycopy(p, 0, ar, 3 + u.length, p.length);
+                  out.write(ar); out.flush();
+                  if (readExact(in, 2)[1] != 0x00) throw new IOException("Auth fail");
+                } else if (m != 0x00) throw new IOException("Unsupported method");
+                ByteArrayOutputStream rq = new ByteArrayOutputStream();
+                rq.write(0x05); rq.write(0x01); rq.write(0x00);
+                if (IPV4.matcher(host).matches()) { rq.write(0x01); for (String o : host.split("\\.")) rq.write(Integer.parseInt(o) & 0xFF); }
+                else { byte[] d = host.getBytes(StandardCharsets.UTF_8); rq.write(0x03); rq.write(d.length & 0xFF); rq.write(d); }
+                rq.write((port >> 8) & 0xFF); rq.write(port & 0xFF);
+                out.write(rq.toByteArray()); out.flush();
+                byte[] rep = readExact(in, 4);
+                if (rep[0] != 0x05) throw new NotSocks5("Bad reply");
+                if (rep[1] != 0x00) throw new IOException("SOCKS5 err");
+                int at = rep[3] & 0xFF;
+                if (at == 0x01) readExact(in, 6);
+                else if (at == 0x03) { int l = in.read(); if (l < 0) throw new EOFException(); readExact(in, l + 2); }
+                else if (at == 0x04) readExact(in, 18);
+                return s;
+              } catch (IOException e) {
+                closeQ(s);
+                if (e instanceof NotSocks5) throw e;
+                if (probe && (e instanceof EOFException || e instanceof SocketTimeoutException)) throw new NotSocks5("Fallback");
+                throw e;
+              }
+            }
+
+            private Socket openHttp(UpstreamConfig cfg, String host, int port, boolean isCon, String orig, OutputStream cOut) throws IOException {
+              Socket s = new Socket();
+              try {
+                s.connect(new InetSocketAddress(cfg.host, cfg.port), 12000); s.setSoTimeout(20000);
+                OutputStream uOut = s.getOutputStream(); InputStream uIn = s.getInputStream();
+                String auth = cfg.username.isEmpty() ? "" : "Proxy-Authorization: Basic " + Base64.encodeToString((cfg.username + ":" + cfg.password).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP) + "\r\n";
+                if (isCon) {
+                  byte[] cr = ("CONNECT " + host + ":" + port + " HTTP/1.1\r\nHost: " + host + ":" + port + "\r\n" + auth + "Proxy-Connection: keep-alive\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1);
+                  uOut.write(cr); uOut.flush(); bytes.addAndGet(cr.length);
+                  byte[] rb = readHdr(uIn); if (rb == null || rb.length == 0) throw new IOException("Empty resp");
+                  bytes.addAndGet(rb.length);
+                  String fl = new String(rb, StandardCharsets.ISO_8859_1).split("\r\n")[0];
+                  if (!fl.contains(" 200")) throw new IOException("Rejected: " + fl);
+                  cOut.write("HTTP/1.1 200 Connection Established\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1)); cOut.flush();
+                } else {
+                  String mod = orig;
+                  if (!auth.isEmpty() && !orig.toLowerCase(Locale.US).contains("proxy-authorization:")) {
+                    int i = orig.lastIndexOf("\r\n\r\n"); if (i >= 0) mod = orig.substring(0, i + 2) + auth + "\r\n";
                   }
+                  byte[] ob = mod.getBytes(StandardCharsets.ISO_8859_1); uOut.write(ob); uOut.flush(); bytes.addAndGet(ob.length);
+                }
+                return s;
+              } catch (IOException e) { closeQ(s); throw e; }
+            }
 
-                  private static int parsePort(String p) {
-                      try { return Integer.parseInt(p.replaceAll("[^0-9]", "")); }
-                      catch (Exception e) { return -1; }
-                  }
+            private byte[] cleanReq(String[] lines) {
+              StringBuilder sb = new StringBuilder();
+              String[] fp = lines[0].split(" ");
+              if (fp.length >= 3) {
+                String u = fp[1], path = u;
+                if (u.startsWith("http://") || u.startsWith("https://")) {
+                  String ns = u.substring(u.indexOf("://") + 3); int sl = ns.indexOf('/'); path = sl >= 0 ? ns.substring(sl) : "/";
+                }
+                sb.append(fp[0]).append(" ").append(path).append(" ").append(fp[2]).append("\r\n");
+              } else sb.append(lines[0]).append("\r\n");
+              for (int i = 1; i < lines.length; i++) {
+                if (lines[i].isEmpty()) continue;
+                String lo = lines[i].toLowerCase(Locale.US);
+                if (lo.startsWith("proxy-connection:")) sb.append("Connection: close\r\n");
+                else if (!lo.startsWith("proxy-authorization:")) sb.append(lines[i]).append("\r\n");
               }
+              return sb.append("\r\n").toString().getBytes(StandardCharsets.ISO_8859_1);
+            }
 
-              private static final Pattern IPV4 = Pattern.compile("^((25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(25[0-5]|2[0-4]\\d|[01]?\\d\\d?)$");
-              private final ExecutorService executor = Executors.newCachedThreadPool();
-              private ServerSocket serverSocket;
-              private volatile boolean running = false;
-              private volatile UpstreamConfig activeUpstream = null;
-              private volatile Protocol cachedAutoProto = Protocol.AUTO;
-              private int localPort = -1;
-
-              public synchronized int startBridge() throws IOException {
-                  if (running && serverSocket != null && !serverSocket.isClosed()) return localPort;
-                  serverSocket = new ServerSocket(0, 64, InetAddress.getByName("127.0.0.1"));
-                  localPort = serverSocket.getLocalPort();
-                  running = true;
-                  Thread t = new Thread(() -> {
-                      while (running && serverSocket != null && !serverSocket.isClosed()) {
-                          try {
-                              Socket c = serverSocket.accept();
-                              executor.execute(() -> handleClient(c));
-                          } catch (IOException e) { if (!running) break; }
-                      }
-                  }, "ProxyBridgeAccept");
-                  t.setDaemon(true);
-                  t.start();
-                  return localPort;
+            private byte[] readHdr(InputStream in) throws IOException {
+              ByteArrayOutputStream b = new ByteArrayOutputStream(); int st = 0, c;
+              while ((c = in.read()) != -1) {
+                b.write(c); if (b.size() > 65536) throw new IOException("Hdr big");
+                if (st == 0 && c == '\r') st = 1; else if (st == 1 && c == '\n') st = 2;
+                else if (st == 2 && c == '\r') st = 3; else if (st == 3 && c == '\n') break; else st = (c == '\r') ? 1 : 0;
               }
+              return b.toByteArray();
+            }
 
-              public synchronized void setUpstream(UpstreamConfig cfg) {
-                  this.activeUpstream = cfg;
-                  this.cachedAutoProto = Protocol.AUTO;
-              }
+            private byte[] readExact(InputStream in, int len) throws IOException {
+              byte[] b = new byte[len]; int off = 0;
+              while (off < len) { int r = in.read(b, off, len - off); if (r < 0) throw new EOFException(); off += r; }
+              return b;
+            }
 
-              public int getLocalPort() { return localPort; }
+            private void copy(Socket s, Socket d) {
+              byte[] buf = new byte[8192];
+              try {
+                InputStream in = s.getInputStream(); OutputStream out = d.getOutputStream(); int r;
+                while ((r = in.read(buf)) != -1) { out.write(buf, 0, r); out.flush(); bytes.addAndGet(r); }
+              } catch (IOException ignored) {} finally { try { d.shutdownOutput(); } catch (IOException ignored) {} }
+            }
 
-              public synchronized void stopBridge() {
-                  running = false;
-                  activeUpstream = null;
-                  if (serverSocket != null) try { serverSocket.close(); } catch (IOException ignored) {}
-              }
-
-              private void handleClient(Socket client) {
-                  Socket upstream = null;
-                  try {
-                      client.setSoTimeout(30000);
-                      InputStream cIn = client.getInputStream();
-                      OutputStream cOut = client.getOutputStream();
-                      byte[] hdrBytes = readHttpHeader(cIn);
-                      if (hdrBytes == null || hdrBytes.length == 0) { closeQ(client); return; }
-
-                      String hdrStr = new String(hdrBytes, StandardCharsets.ISO_8859_1);
-                      String[] lines = hdrStr.split("\r\n");
-                      String[] req = lines[0].split(" ");
-                      if (req.length < 2) { send502(cOut); closeQ(client); return; }
-
-                      String method = req[0].toUpperCase(Locale.US);
-                      String target = req[1];
-                      boolean isConnect = "CONNECT".equals(method);
-                      String tHost = "";
-                      int tPort = isConnect ? 443 : 80;
-
-                      if (isConnect) {
-                          int c = target.lastIndexOf(':');
-                          if (c > 0) { tHost = target.substring(0, c); tPort = safePort(target.substring(c + 1), 443); }
-                          else tHost = target;
-                      } else if (target.startsWith("http://") || target.startsWith("https://")) {
-                          String noSch = target.substring(target.indexOf("://") + 3);
-                          int sl = noSch.indexOf('/');
-                          String hp = sl >= 0 ? noSch.substring(0, sl) : noSch;
-                          int c = hp.lastIndexOf(':');
-                          if (c > 0) { tHost = hp.substring(0, c); tPort = safePort(hp.substring(c + 1), 80); }
-                          else tHost = hp;
-                      } else {
-                          for (String l : lines) {
-                              if (l.toLowerCase(Locale.US).startsWith("host:")) {
-                                  String hp = l.substring(5).trim();
-                                  int c = hp.lastIndexOf(':');
-                                  if (c > 0) { tHost = hp.substring(0, c); tPort = safePort(hp.substring(c + 1), 80); }
-                                  else tHost = hp;
-                                  break;
-                              }
-                          }
-                      }
-
-                      UpstreamConfig cfg = this.activeUpstream;
-                      if (cfg == null || tHost.isEmpty()) { send502(cOut); closeQ(client); return; }
-
-                      Protocol proto = cfg.protocol;
-                      if (proto == Protocol.AUTO && cachedAutoProto != Protocol.AUTO) proto = cachedAutoProto;
-
-                      if (proto == Protocol.SOCKS5) {
-                          upstream = openSocks5(cfg, tHost, tPort, false);
-                          finishTunnel(isConnect, lines, upstream, cOut);
-                      } else if (proto == Protocol.HTTP) {
-                          upstream = openHttp(cfg, tHost, tPort, isConnect, hdrStr, cOut);
-                      } else {
-                          try {
-                              upstream = openSocks5(cfg, tHost, tPort, true);
-                              cachedAutoProto = Protocol.SOCKS5;
-                              finishTunnel(isConnect, lines, upstream, cOut);
-                          } catch (NotSocks5Exception ns) {
-                              upstream = openHttp(cfg, tHost, tPort, isConnect, hdrStr, cOut);
-                              cachedAutoProto = Protocol.HTTP;
-                          }
-                      }
-                      client.setSoTimeout(120000);
-                      upstream.setSoTimeout(120000);
-                      relay(client, upstream);
-                  } catch (Exception e) {
-                      try { send502(client.getOutputStream()); } catch (Exception ignored) {}
-                      closeQ(upstream);
-                      closeQ(client);
-                  }
-              }
-
-              private int safePort(String s, int def) {
-                  try { return Integer.parseInt(s); } catch (Exception e) { return def; }
-              }
-
-              private void finishTunnel(boolean isConnect, String[] lines, Socket up, OutputStream cOut) throws IOException {
-                  if (!isConnect) {
-                      up.getOutputStream().write(cleanHttpReq(lines));
-                      up.getOutputStream().flush();
-                  } else {
-                      cOut.write("HTTP/1.1 200 Connection Established\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1));
-                      cOut.flush();
-                  }
-              }
-
-              private static class NotSocks5Exception extends IOException {
-                  NotSocks5Exception(String m) { super(m); }
-              }
-
-              private Socket openSocks5(UpstreamConfig cfg, String host, int port, boolean autoProbe) throws IOException {
-                  Socket s = new Socket();
-                  try {
-                      s.connect(new InetSocketAddress(cfg.host, cfg.port), 10000);
-                      s.setSoTimeout(autoProbe ? 2500 : 15000);
-                      InputStream in = s.getInputStream();
-                      OutputStream out = s.getOutputStream();
-
-                      boolean hasAuth = !cfg.username.isEmpty();
-                      out.write(hasAuth ? new byte[]{0x05, 0x02, 0x00, 0x02} : new byte[]{0x05, 0x01, 0x00});
-                      out.flush();
-
-                      byte[] greet = readExact(in, 2);
-                      if (greet[0] != 0x05) throw new NotSocks5Exception("Not SOCKS5");
-                      s.setSoTimeout(15000);
-
-                      int method = greet[1] & 0xFF;
-                      if (method == 0x02) {
-                          if (!hasAuth) throw new IOException("SOCKS5 needs auth");
-                          byte[] u = cfg.username.getBytes(StandardCharsets.UTF_8);
-                          byte[] p = cfg.password.getBytes(StandardCharsets.UTF_8);
-                          byte[] ar = new byte[3 + u.length + p.length];
-                          ar[0] = 0x01; ar[1] = (byte) u.length;
-                          System.arraycopy(u, 0, ar, 2, u.length);
-                          ar[2 + u.length] = (byte) p.length;
-                          System.arraycopy(p, 0, ar, 3 + u.length, p.length);
-                          out.write(ar); out.flush();
-                          byte[] resp = readExact(in, 2);
-                          if (resp[1] != 0x00) throw new IOException("SOCKS5 auth failed");
-                      } else if (method != 0x00) {
-                          throw new IOException("SOCKS5 auth unsupported");
-                      }
-
-                      ByteArrayOutputStream req = new ByteArrayOutputStream();
-                      req.write(0x05); req.write(0x01); req.write(0x00);
-                      if (IPV4.matcher(host).matches()) {
-                          req.write(0x01);
-                          for (String o : host.split("\\.")) req.write(Integer.parseInt(o) & 0xFF);
-                      } else {
-                          byte[] d = host.getBytes(StandardCharsets.UTF_8);
-                          req.write(0x03); req.write(d.length & 0xFF); req.write(d);
-                      }
-                      req.write((port >> 8) & 0xFF); req.write(port & 0xFF);
-                      out.write(req.toByteArray()); out.flush();
-
-                      byte[] rep = readExact(in, 4);
-                      if (rep[0] != 0x05) throw new NotSocks5Exception("Invalid reply");
-                      if (rep[1] != 0x00) throw new IOException("SOCKS5 err=" + (rep[1] & 0xFF));
-                      int atyp = rep[3] & 0xFF;
-                      if (atyp == 0x01) readExact(in, 6);
-                      else if (atyp == 0x03) { int l = in.read(); if (l < 0) throw new EOFException(); readExact(in, l + 2); }
-                      else if (atyp == 0x04) readExact(in, 18);
-                      return s;
-                  } catch (IOException e) {
-                      closeQ(s);
-                      if (e instanceof NotSocks5Exception) throw e;
-                      if (autoProbe && (e instanceof EOFException || e instanceof SocketTimeoutException)) {
-                          throw new NotSocks5Exception("Probe fallback to HTTP");
-                      }
-                      throw e;
-                  }
-              }
-
-              private Socket openHttp(UpstreamConfig cfg, String host, int port, boolean isConnect, String origHdr, OutputStream cOut) throws IOException {
-                  Socket s = new Socket();
-                  try {
-                      s.connect(new InetSocketAddress(cfg.host, cfg.port), 12000);
-                      s.setSoTimeout(20000);
-                      OutputStream upOut = s.getOutputStream();
-                      InputStream upIn = s.getInputStream();
-
-                      String auth = "";
-                      if (!cfg.username.isEmpty()) {
-                          String tok = Base64.encodeToString((cfg.username + ":" + cfg.password).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
-                          auth = "Proxy-Authorization: Basic " + tok + "\r\n";
-                      }
-                      if (isConnect) {
-                          String cr = "CONNECT " + host + ":" + port + " HTTP/1.1\r\nHost: " + host + ":" + port + "\r\n" + auth + "Proxy-Connection: keep-alive\r\n\r\n";
-                          upOut.write(cr.getBytes(StandardCharsets.ISO_8859_1)); upOut.flush();
-                          byte[] rb = readHttpHeader(upIn);
-                          if (rb == null || rb.length == 0) throw new IOException("Empty HTTP proxy response");
-                          String fl = new String(rb, StandardCharsets.ISO_8859_1).split("\r\n")[0];
-                          if (!fl.contains(" 200")) throw new IOException("HTTP proxy error: " + fl);
-                          cOut.write("HTTP/1.1 200 Connection Established\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1));
-                          cOut.flush();
-                      } else {
-                          String mod = origHdr;
-                          if (!auth.isEmpty() && !origHdr.toLowerCase(Locale.US).contains("proxy-authorization:")) {
-                              int idx = origHdr.lastIndexOf("\r\n\r\n");
-                              if (idx >= 0) mod = origHdr.substring(0, idx + 2) + auth + "\r\n";
-                          }
-                          upOut.write(mod.getBytes(StandardCharsets.ISO_8859_1)); upOut.flush();
-                      }
-                      return s;
-                  } catch (IOException e) { closeQ(s); throw e; }
-              }
-
-              private byte[] cleanHttpReq(String[] lines) {
-                  StringBuilder sb = new StringBuilder();
-                  String[] fp = lines[0].split(" ");
-                  if (fp.length >= 3) {
-                      String u = fp[1], path = u;
-                      if (u.startsWith("http://") || u.startsWith("https://")) {
-                          String ns = u.substring(u.indexOf("://") + 3);
-                          int sl = ns.indexOf('/');
-                          path = sl >= 0 ? ns.substring(sl) : "/";
-                      }
-                      sb.append(fp[0]).append(" ").append(path).append(" ").append(fp[2]).append("\r\n");
-                  } else sb.append(lines[0]).append("\r\n");
-                  for (int i = 1; i < lines.length; i++) {
-                      if (lines[i].isEmpty()) continue;
-                      String lo = lines[i].toLowerCase(Locale.US);
-                      if (lo.startsWith("proxy-connection:")) sb.append("Connection: close\r\n");
-                      else if (!lo.startsWith("proxy-authorization:")) sb.append(lines[i]).append("\r\n");
-                  }
-                  sb.append("\r\n");
-                  return sb.toString().getBytes(StandardCharsets.ISO_8859_1);
-              }
-
-              private byte[] readHttpHeader(InputStream in) throws IOException {
-                  ByteArrayOutputStream buf = new ByteArrayOutputStream();
-                  int st = 0, b;
-                  while ((b = in.read()) != -1) {
-                      buf.write(b);
-                      if (buf.size() > 65536) throw new IOException("Header too big");
-                      if (st == 0 && b == '\r') st = 1;
-                      else if (st == 1 && b == '\n') st = 2;
-                      else if (st == 2 && b == '\r') st = 3;
-                      else if (st == 3 && b == '\n') break;
-                      else st = (b == '\r') ? 1 : 0;
-                  }
-                  return buf.toByteArray();
-              }
-
-              private byte[] readExact(InputStream in, int len) throws IOException {
-                  byte[] b = new byte[len];
-                  int off = 0;
-                  while (off < len) {
-                      int r = in.read(b, off, len - off);
-                      if (r < 0) throw new EOFException();
-                      off += r;
-                  }
-                  return b;
-              }
-
-              private void relay(Socket a, Socket b) {
-                  Thread t = new Thread(() -> copy(a, b), "RelayUp");
-                  t.setDaemon(true);
-                  t.start();
-                  copy(b, a);
-                  closeQ(a);
-                  closeQ(b);
-              }
-
-              private void copy(Socket src, Socket dst) {
-                  byte[] buf = new byte[8192];
-                  try {
-                      InputStream in = src.getInputStream();
-                      OutputStream out = dst.getOutputStream();
-                      int r;
-                      while ((r = in.read(buf)) != -1) { out.write(buf, 0, r); out.flush(); }
-                  } catch (IOException ignored) {
-                  } finally { try { dst.shutdownOutput(); } catch (IOException ignored) {} }
-              }
-
-              private void send502(OutputStream out) {
-                  try { out.write("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\nProxy Error".getBytes(StandardCharsets.ISO_8859_1)); out.flush(); } catch (IOException ignored) {}
-              }
-
-              private void closeQ(Socket s) { if (s != null) try { s.close(); } catch (IOException ignored) {} }
+            private int safePort(String s, int def) { try { return Integer.parseInt(s); } catch (Exception e) { return def; } }
+            private void send502(OutputStream o) { try { o.write("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1)); o.flush(); } catch (IOException ignored) {} }
+            private void closeQ(Socket s) { if (s != null) try { s.close(); } catch (IOException ignored) {} }
           }
           EOF
 
-      - name: Overwrite MainActivity.java
+      - name: Write MainActivity.java
         run: |
           cat << 'EOF' > app/src/main/java/com/secure/metabrowser/MainActivity.java
           package com.secure.metabrowser;
-
           import android.annotation.SuppressLint;
           import android.content.*;
           import android.graphics.*;
           import android.graphics.drawable.GradientDrawable;
-          import android.os.Bundle;
-          import android.os.Handler;
-          import android.os.Looper;
-          import android.text.InputFilter;
+          import android.os.*;
           import android.util.TypedValue;
           import android.view.*;
           import android.webkit.CookieManager;
@@ -673,14 +388,11 @@ jobs:
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
           import android.widget.*;
-
           import androidx.annotation.*;
           import androidx.appcompat.app.AlertDialog;
           import androidx.appcompat.app.AppCompatActivity;
           import androidx.webkit.*;
-
           import org.json.JSONObject;
-
           import java.io.*;
           import java.net.HttpURLConnection;
           import java.net.InetSocketAddress;
@@ -692,856 +404,499 @@ jobs:
           import java.util.regex.*;
 
           public class MainActivity extends AppCompatActivity {
+            private static final String PREFS="MetaBrowserPrefs", K_IDX="country_idx", K_MODE="proxy_mode", K_PROTO="proxy_proto",
+                K_SYNC="country_sync", K_CODE="custom_code", K_LAST="last_proxy", K_ACT="proxy_active", K_SAV="data_saver",
+                M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM", IG_LOGIN="https://www.instagram.com/accounts/login/";
+            private final List<String> spinItems = new ArrayList<>(Arrays.asList("Italy","USA","UK","Germany","France","Spain","Canada","Custom"));
+            private static final String[] MODELS = {"Pixel 8 Pro","SM-S928B","SM-S918B","Pixel 7 Pro","SM-A556B","2311DRK48G","CPH2581"};
+            private static class CP { final String code, name, tz, accept, primary, ig;
+              CP(String c, String n, String t, String p, String i) { code=c; name=n; tz=t; primary=p; ig=i; accept=p+","+i.split("-")[0]+";q=0.9"; }
+            }
+            private static final Map<String, CP> CMAP = new HashMap<>();
+            static {
+              String raw = "IT|Italy|Europe/Rome|it-IT|it~US|USA|America/New_York|en-US|en~GB|UK|Europe/London|en-GB|en~UK|UK|Europe/London|en-GB|en~"
+                + "DE|Germany|Europe/Berlin|de-DE|de~FR|France|Europe/Paris|fr-FR|fr~ES|Spain|Europe/Madrid|es-ES|es~CA|Canada|America/Toronto|en-CA|en~"
+                + "AF|Afghanistan|Asia/Kabul|en-US|en~NL|Netherlands|Europe/Amsterdam|nl-NL|nl~PT|Portugal|Europe/Lisbon|pt-PT|pt~BR|Brazil|America/Sao_Paulo|pt-BR|pt-br~"
+                + "AU|Australia|Australia/Sydney|en-AU|en~NZ|New Zealand|Pacific/Auckland|en-NZ|en~CH|Switzerland|Europe/Zurich|de-CH|de~AT|Austria|Europe/Vienna|de-AT|de~"
+                + "BE|Belgium|Europe/Brussels|nl-BE|nl~SE|Sweden|Europe/Stockholm|sv-SE|sv~NO|Norway|Europe/Oslo|nb-NO|nb~DK|Denmark|Europe/Copenhagen|da-DK|da~"
+                + "FI|Finland|Europe/Helsinki|fi-FI|fi~PL|Poland|Europe/Warsaw|pl-PL|pl~TR|Turkey|Europe/Istanbul|tr-TR|tr~JP|Japan|Asia/Tokyo|ja-JP|ja~"
+                + "KR|South Korea|Asia/Seoul|ko-KR|ko~IN|India|Asia/Kolkata|en-IN|en~BD|Bangladesh|Asia/Dhaka|bn-BD|bn~PK|Pakistan|Asia/Karachi|en-PK|en~"
+                + "ID|Indonesia|Asia/Jakarta|id-ID|id~MY|Malaysia|Asia/Kuala_Lumpur|ms-MY|ms~SG|Singapore|Asia/Singapore|en-SG|en~TH|Thailand|Asia/Bangkok|th-TH|th~"
+                + "VN|Vietnam|Asia/Ho_Chi_Minh|vi-VN|vi~PH|Philippines|Asia/Manila|en-PH|tl~AE|UAE|Asia/Dubai|ar-AE|ar~SA|Saudi Arabia|Asia/Riyadh|ar-SA|ar~"
+                + "QA|Qatar|Asia/Qatar|ar-QA|ar~KW|Kuwait|Asia/Kuwait|ar-KW|ar~EG|Egypt|Africa/Cairo|ar-EG|ar~ZA|South Africa|Africa/Johannesburg|en-ZA|en~"
+                + "NG|Nigeria|Africa/Lagos|en-NG|en~MX|Mexico|America/Mexico_City|es-MX|es~AR|Argentina|America/Argentina/Buenos_Aires|es-AR|es~"
+                + "CO|Colombia|America/Bogota|es-CO|es~CL|Chile|America/Santiago|es-CL|es~PE|Peru|America/Lima|es-PE|es~RO|Romania|Europe/Bucharest|ro-RO|ro~"
+                + "GR|Greece|Europe/Athens|el-GR|el~CZ|Czechia|Europe/Prague|cs-CZ|cs~HU|Hungary|Europe/Budapest|hu-HU|hu~UA|Ukraine|Europe/Kyiv|uk-UA|uk~"
+                + "RU|Russia|Europe/Moscow|ru-RU|ru~IE|Ireland|Europe/Dublin|en-IE|en~IL|Israel|Asia/Jerusalem|he-IL|he~NP|Nepal|Asia/Kathmandu|ne-NP|ne~"
+                + "LK|Sri Lanka|Asia/Colombo|en-LK|en~KZ|Kazakhstan|Asia/Almaty|kk-KZ|ru~UZ|Uzbekistan|Asia/Tashkent|uz-UZ|ru";
+              for (String row : raw.split("~")) { String[] f = row.split("\\|"); CMAP.put(f[0], new CP(f[0], f[1], f[2], f[3], f[4])); }
+            }
 
-              private static final String PREFS = "MetaBrowserPrefs";
-              private static final String K_IDX = "country_idx";
-              private static final String K_MODE = "proxy_mode";
-              private static final String K_PROTO = "proxy_proto";
-              private static final String K_SYNC = "country_sync";
-              private static final String K_CODE = "custom_code";
-              private static final String K_LAST_PROXY = "last_proxy";
-              private static final String K_ACTIVE = "proxy_active";
-              private static final String K_SAVER = "data_saver";
-              private static final String MODE_ALL = "ALL_TIME", MODE_ONE = "ONE_TIME";
-              private static final String SYNC_AUTO = "AUTO", SYNC_CUSTOM = "CUSTOM";
-              private static final String IG_LOGIN = "https://www.instagram.com/accounts/login/";
+            private final LocalProxyBridge bridge = new LocalProxyBridge();
+            private final ExecutorService pQueue = Executors.newSingleThreadExecutor(), ipExec = Executors.newSingleThreadExecutor();
+            private final Handler handler = new Handler(Looper.getMainLooper());
+            private final Random rng = new Random();
+            private WebView webView; private Spinner spinner; private ArrayAdapter<String> spinAd;
+            private TextView txtStatus; private Button btnProxyTop; private SharedPreferences prefs; private ScriptHandler docHandler;
+            private String curCountry="Italy", curCode="IT", curTz="Europe/Rome", curAccept="it-IT,it;q=0.9", curPrimary="it-IT", curIg="it";
+            private String chromeFull="131.0.6778.200", chromeMajor="131", model="Pixel 8 Pro", ua="";
+            private boolean proxyOn=false, saver=true, autoStopSched=false, spinInit=false, skipSpin=false;
+            private String runMode=M_ALL, syncMode=S_AUTO, exitIp="";
+            private LocalProxyBridge.Protocol proto = LocalProxyBridge.Protocol.AUTO;
+            private int nr=1, ng=-1, nb=1;
+            private final Runnable ticker = new Runnable() { @Override public void run() { if (!isFinishing() && !isDestroyed()) { if (proxyOn) updateStatus(); handler.postDelayed(this, 2000); } } };
 
-              private static final String[] COUNTRIES = {"Italy", "USA", "UK", "Germany", "France", "Spain", "Canada", "Custom"};
-              private static final String[] MODELS = {"Pixel 8 Pro", "SM-S928B", "SM-S918B", "Pixel 7 Pro", "SM-A556B", "2311DRK48G", "CPH2581"};
+            @SuppressLint("SetJavaScriptEnabled")
+            @Override protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState); setContentView(R.layout.activity_main);
+              if (getSupportActionBar() != null) getSupportActionBar().hide();
+              prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+              runMode = prefs.getString(K_MODE, M_ALL); syncMode = prefs.getString(K_SYNC, S_AUTO); saver = prefs.getBoolean(K_SAV, true);
+              try { proto = LocalProxyBridge.Protocol.valueOf(prefs.getString(K_PROTO, "AUTO")); } catch (Exception e) { proto = LocalProxyBridge.Protocol.AUTO; }
+              spinner = findViewById(R.id.countrySpinner); txtStatus = findViewById(R.id.txtStatus);
+              webView = findViewById(R.id.webView); btnProxyTop = findViewById(R.id.btnProxy);
+              detectChrome(); randomizeFp(); setupWebView(); setupSpinner();
+              findViewById(R.id.btnRefresh).setOnClickListener(v -> { if (webView != null) { Toast.makeText(this, "Refreshing...", Toast.LENGTH_SHORT).show(); webView.reload(); } });
+              btnProxyTop.setOnClickListener(v -> showProxyDialog());
+              findViewById(R.id.btnIp).setOnClickListener(v -> { txtStatus.setText("Checking IP on whoer.net..."); loadUrl("https://whoer.net"); });
+              findViewById(R.id.btnCookie).setOnClickListener(v -> copyCookies());
+              findViewById(R.id.btnIg).setOnClickListener(v -> openIg());
+              findViewById(R.id.btnWipe).setOnClickListener(v -> wipeAll());
+              try { bridge.startBridge(); } catch (Exception ignored) {}
+              handler.postDelayed(ticker, 2000);
+              String saved = getSavedProxy();
+              if (M_ALL.equals(runMode) && prefs.getBoolean(K_ACT, false) && !saved.isEmpty()) startProxy(saved, proto, true, () -> loadUrl(igUrl()));
+              else clearSysProxy(() -> loadUrl(igUrl()));
+            }
 
-              private static class CountryProfile {
-                  final String code, name, tz, accept, primary, ig;
-                  CountryProfile(String c, String n, String t, String a, String p, String i) {
-                      code = c; name = n; tz = t; accept = a; primary = p; ig = i;
+            private void detectChrome() {
+              try { Matcher m = Pattern.compile("Chrome/(\\d+\\.\\d+\\.\\d+\\.\\d+)").matcher(WebSettings.getDefaultUserAgent(this));
+                if (m.find() && m.group(1) != null) { chromeFull = m.group(1); chromeMajor = chromeFull.split("\\.")[0]; }
+              } catch (Throwable ignored) {}
+            }
+
+            private boolean isBlocked(String url) {
+              if (!saver || url == null) return false;
+              String u = url.toLowerCase(Locale.US);
+              return u.contains("doubleclick.net") || u.contains("googlesyndication") || u.contains("google-analytics") || u.contains("googletagmanager")
+                || u.contains("adservice.google") || u.contains("pagead2") || u.contains("facebook.net/signals") || u.contains("logging_client_events")
+                || u.contains("/ajax/bz") || u.contains("crashlytics") || u.contains("sentry.io") || u.contains("mc.yandex") || u.contains("hotjar")
+                || u.contains("taboola") || u.contains(".mp4") || u.contains(".m4a") || u.contains(".webm") || u.contains(".m3u8") || u.contains(".ts?");
+            }
+
+            @SuppressLint("SetJavaScriptEnabled") @SuppressWarnings("deprecation")
+            private void setupWebView() {
+              WebSettings s = webView.getSettings();
+              s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true); s.setUseWideViewPort(true);
+              s.setLoadWithOverviewMode(true); s.setBuiltInZoomControls(true); s.setDisplayZoomControls(false);
+              s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE); s.setMediaPlaybackRequiresUserGesture(true); s.setUserAgentString(ua);
+              if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+                try { WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, Collections.emptySet()); } catch (Throwable ignored) {}
+              }
+              CookieManager cm = CookieManager.getInstance(); cm.setAcceptCookie(true); cm.setAcceptThirdPartyCookies(webView, true);
+              regDocScript();
+              webView.setWebViewClient(new WebViewClient() {
+                @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                  String u = r != null && r.getUrl() != null ? r.getUrl().toString() : "";
+                  return isBlocked(u) ? new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0])) : super.shouldInterceptRequest(v, r);
+                }
+                @Override public void onPageStarted(WebView v, String u, Bitmap f) { super.onPageStarted(v, u, f); injectJs(v); updateStatus(); }
+                @Override public void onPageFinished(WebView v, String u) { super.onPageFinished(v, u); injectJs(v); CookieManager.getInstance().flush(); checkOneTimeDone(u); updateStatus(); }
+              });
+            }
+
+            private void checkOneTimeDone(String url) {
+              if (!M_ONE.equals(runMode) || !proxyOn || autoStopSched || url == null || !url.contains("instagram.com")) return;
+              String lo = url.toLowerCase(Locale.US);
+              if (lo.contains("/accounts/login") || lo.contains("/accounts/emailsignup") || lo.contains("/challenge/") || lo.contains("/accounts/signup")) return;
+              String ck = CookieManager.getInstance().getCookie("https://www.instagram.com");
+              if (ck != null && ck.contains("sessionid=")) {
+                autoStopSched = true;
+                handler.postDelayed(() -> {
+                  if (!isFinishing() && !isDestroyed() && proxyOn && M_ONE.equals(runMode))
+                    stopProxy(false, () -> Toast.makeText(this, "Account Opened! Auto-IG Proxy Stopped", Toast.LENGTH_LONG).show());
+                }, 1500);
+              }
+            }
+
+            private void setupSpinner() {
+              spinAd = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, spinItems) {
+                @NonNull @Override public View getView(int p, @Nullable View c, @NonNull ViewGroup par) {
+                  View v = super.getView(p, c, par);
+                  if (v instanceof TextView) { TextView t=(TextView)v; t.setTextColor(Color.WHITE); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f); t.setSingleLine(true); t.setPadding(dp(8),0,0,0); }
+                  return v;
+                }
+                @Override public View getDropDownView(int p, @Nullable View c, @NonNull ViewGroup par) {
+                  View v = super.getDropDownView(p, c, par);
+                  if (v instanceof TextView) { ((TextView)v).setTextColor(Color.WHITE); ((TextView)v).setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); v.setBackgroundColor(Color.parseColor("#1A202C")); v.setPadding(24,24,24,24); }
+                  return v;
+                }
+              };
+              spinAd.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+              spinner.setAdapter(spinAd);
+              int idx = prefs.getInt(K_IDX, 0); if (idx < 0 || idx >= spinItems.size()) idx = 0;
+              if (idx == 7) { applyCodeOrName(prefs.getString(K_CODE, "IT"), false); spinItems.set(7, curCode); spinAd.notifyDataSetChanged(); }
+              else applyCountryName(spinItems.get(idx), false);
+              spinner.setSelection(idx, false);
+              spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                  if (!spinInit) { spinInit = true; return; }
+                  if (skipSpin) { skipSpin = false; return; }
+                  prefs.edit().putInt(K_IDX, pos).apply();
+                  if (pos == 7) { applyCodeOrName(prefs.getString(K_CODE, curCode), true); showCustomDialog(); return; }
+                  applyCountryName(spinItems.get(pos), true);
+                  String cp = prefs.getString("proxy_" + curCode, "");
+                  if (!cp.isEmpty() && !proxyOn) startProxy(cp, proto, true, () -> refreshCurOnly());
+                  else refreshCurOnly();
+                }
+                @Override public void onNothingSelected(AdapterView<?> p) {}
+              });
+            }
+
+            private CP findProf(String q) {
+              if (q == null || q.trim().isEmpty()) return null;
+              String t = q.trim(); CP c = CMAP.get(t.toUpperCase(Locale.US)); if (c != null) return c;
+              for (CP p : CMAP.values()) if (p.name.equalsIgnoreCase(t)) return p;
+              return null;
+            }
+            private void applyCountryName(String n, boolean sync) { CP f = findProf(n); applyProf(f != null ? f : CMAP.get("IT"), sync); }
+            private void applyCodeOrName(String raw, boolean sync) {
+              String q = (raw == null || raw.trim().isEmpty()) ? "IT" : raw.trim();
+              CP p = findProf(q); if (p != null) { applyProf(p, sync); return; }
+              String c = q.toUpperCase(Locale.US); if (c.length() > 4) c = c.substring(0, 4);
+              curCode = c; curCountry = c; curAccept = "en-US,en;q=0.9"; curPrimary = "en-US"; curIg = "en";
+              prefs.edit().putString(K_CODE, c).apply(); if (sync) regDocScript(); updateStatus();
+            }
+            private void applyProf(CP p, boolean sync) {
+              if (p == null) return;
+              curCode=p.code; curCountry=p.name; curTz=p.tz; curAccept=p.accept; curPrimary=p.primary; curIg=p.ig;
+              prefs.edit().putString(K_CODE, p.code).apply(); if (sync) regDocScript(); updateStatus();
+            }
+
+            private void showCustomDialog() {
+              if (isFinishing() || isDestroyed()) return;
+              EditText et = new EditText(this); et.setHint("Code or Name (IT, US, AF, NL, Bangladesh)"); et.setText(prefs.getString(K_CODE, curCode)); et.setSingleLine(true);
+              new AlertDialog.Builder(this).setTitle("Custom Country").setView(et)
+                .setPositiveButton("Apply", (d, w) -> {
+                  applyCodeOrName(et.getText().toString(), true); syncSpin(curCode);
+                  String cp = prefs.getString("proxy_" + curCode, "");
+                  if (!cp.isEmpty() && !proxyOn) startProxy(cp, proto, true, () -> refreshCurOnly()); else refreshCurOnly();
+                }).setNegativeButton("Cancel", null).show();
+            }
+
+            private GradientDrawable pill(int col, int rDp, int st) {
+              GradientDrawable gd = new GradientDrawable(); gd.setColor(col); gd.setCornerRadius(dp(rDp));
+              if (st != 0) gd.setStroke(dp(1), st); return gd;
+            }
+            private void styleTog(Button b, boolean on) {
+              b.setBackground(pill(Color.parseColor(on ? "#00C853" : "#D32F2F"), 24, Color.parseColor(on ? "#69F0AE" : "#FF8A80")));
+              b.setText(on ? "●  PROXY ON  •  TAP TO STOP" : "○  PROXY OFF  •  TAP TO START");
+            }
+            private String fmtBytes(long b) {
+              if (b < 1024) return b + " B";
+              if (b < 1048576) return String.format(Locale.US, "%.1f KB", b / 1024.0);
+              return String.format(Locale.US, "%.2f MB", b / 1048576.0);
+            }
+
+            private void showProxyDialog() {
+              if (isFinishing() || isDestroyed()) return;
+              LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+              root.setBackground(pill(Color.parseColor("#111622"), 18, Color.parseColor("#2A3447"))); root.setPadding(dp(16), dp(14), dp(16), dp(14));
+
+              LinearLayout hdr = new LinearLayout(this); hdr.setOrientation(LinearLayout.HORIZONTAL); hdr.setGravity(Gravity.CENTER_VERTICAL);
+              ImageView lg = new ImageView(this); lg.setImageResource(R.drawable.ic_app_badge); hdr.addView(lg, new LinearLayout.LayoutParams(dp(30), dp(30)));
+              LinearLayout tc = new LinearLayout(this); tc.setOrientation(LinearLayout.VERTICAL); tc.setPadding(dp(8), 0, 0, 0);
+              TextView tt = new TextView(this); tt.setText("Phantom Browse Control"); tt.setTextColor(Color.WHITE); tt.setTextSize(15.5f); tt.setTypeface(null, Typeface.BOLD); tc.addView(tt);
+              TextView sb = new TextView(this); sb.setText("Country: " + curCode + " (" + curTz + ")  •  Used: " + fmtBytes(bridge.getSessionBytes()));
+              sb.setTextColor(Color.parseColor("#69F0AE")); sb.setTextSize(10.5f); tc.addView(sb);
+              hdr.addView(tc); root.addView(hdr);
+
+              LinearLayout ir = new LinearLayout(this); ir.setOrientation(LinearLayout.HORIZONTAL); ir.setGravity(Gravity.CENTER_VERTICAL); ir.setPadding(0, dp(10), 0, 0);
+              EditText etP = new EditText(this); etP.setHint("Paste ip:port:user:pass or socks5://..."); etP.setHintTextColor(Color.parseColor("#6B7A90"));
+              etP.setTextColor(Color.WHITE); etP.setTextSize(12f); etP.setSingleLine(true);
+              etP.setBackground(pill(Color.parseColor("#1B2230"), 10, Color.parseColor("#334155"))); etP.setPadding(dp(10), dp(9), dp(10), dp(9));
+              etP.setText(getSavedProxy()); ir.addView(etP, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+              Button bPaste = new Button(this); bPaste.setText("PASTE"); bPaste.setTextColor(Color.WHITE); bPaste.setTextSize(11f); bPaste.setTypeface(null, Typeface.BOLD);
+              bPaste.setAllCaps(false); bPaste.setBackground(pill(Color.parseColor("#1E88E5"), 10, 0));
+              LinearLayout.LayoutParams lpp = new LinearLayout.LayoutParams(dp(68), dp(38)); lpp.setMarginStart(dp(6)); ir.addView(bPaste, lpp);
+              root.addView(ir);
+
+              Button bTog = new Button(this); bTog.setTextColor(Color.WHITE); bTog.setTextSize(13f); bTog.setTypeface(null, Typeface.BOLD); bTog.setAllCaps(false);
+              styleTog(bTog, proxyOn); LinearLayout.LayoutParams lpt = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)); lpt.setMargins(0, dp(12), 0, dp(10));
+              root.addView(bTog, lpt);
+
+              TextView l1 = new TextView(this); l1.setText("Country Mode:"); l1.setTextColor(Color.parseColor("#CBD5E1")); l1.setTextSize(11.5f); l1.setTypeface(null, Typeface.BOLD); root.addView(l1);
+              RadioGroup rgS = new RadioGroup(this); rgS.setOrientation(RadioGroup.HORIZONTAL);
+              RadioButton rbAu = new RadioButton(this); rbAu.setText("Auto (" + curCode + ")"); rbAu.setTextColor(Color.WHITE); rbAu.setTextSize(11.5f);
+              RadioButton rbCu = new RadioButton(this); rbCu.setText("Custom"); rbCu.setTextColor(Color.WHITE); rbCu.setTextSize(11.5f);
+              rgS.addView(rbAu); rgS.addView(rbCu); root.addView(rgS);
+
+              LinearLayout cr = new LinearLayout(this); cr.setOrientation(LinearLayout.HORIZONTAL); cr.setGravity(Gravity.CENTER_VERTICAL);
+              EditText etC = new EditText(this); etC.setHint("Code/Name (IT, AF, NL, Bangladesh)"); etC.setHintTextColor(Color.parseColor("#6B7A90"));
+              etC.setTextColor(Color.WHITE); etC.setTextSize(12f); etC.setSingleLine(true); etC.setText(curCode);
+              etC.setBackground(pill(Color.parseColor("#1B2230"), 10, Color.parseColor("#334155"))); etC.setPadding(dp(10), dp(8), dp(10), dp(8));
+              cr.addView(etC, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+              Button bSet = new Button(this); bSet.setText("SET"); bSet.setTextColor(Color.WHITE); bSet.setTextSize(11f); bSet.setTypeface(null, Typeface.BOLD);
+              bSet.setAllCaps(false); bSet.setBackground(pill(Color.parseColor("#00897B"), 10, 0));
+              LinearLayout.LayoutParams lpa = new LinearLayout.LayoutParams(dp(56), dp(36)); lpa.setMarginStart(dp(6)); cr.addView(bSet, lpa);
+              root.addView(cr);
+              if (S_CUST.equals(syncMode)) { rbCu.setChecked(true); cr.setVisibility(View.VISIBLE); } else { rbAu.setChecked(true); cr.setVisibility(View.GONE); }
+              rgS.setOnCheckedChangeListener((g, id) -> cr.setVisibility(id == rbCu.getId() ? View.VISIBLE : View.GONE));
+
+              TextView l2 = new TextView(this); l2.setText("Run Mode:"); l2.setTextColor(Color.parseColor("#CBD5E1")); l2.setTextSize(11.5f); l2.setTypeface(null, Typeface.BOLD); l2.setPadding(0, dp(6), 0, 0); root.addView(l2);
+              RadioGroup rgM = new RadioGroup(this); rgM.setOrientation(RadioGroup.HORIZONTAL);
+              RadioButton rbAll = new RadioButton(this); rbAll.setText("All-Time"); rbAll.setTextColor(Color.WHITE); rbAll.setTextSize(11.5f);
+              RadioButton rbOne = new RadioButton(this); rbOne.setText("One-Time (Auto-IG)"); rbOne.setTextColor(Color.WHITE); rbOne.setTextSize(11.5f);
+              rgM.addView(rbAll); rgM.addView(rbOne); if (M_ONE.equals(runMode)) rbOne.setChecked(true); else rbAll.setChecked(true); root.addView(rgM);
+
+              CheckBox cbSav = new CheckBox(this); cbSav.setText("Data Saver (Block Ads, Trackers & Video)"); cbSav.setTextColor(Color.parseColor("#69F0AE")); cbSav.setTextSize(11.5f); cbSav.setChecked(saver); root.addView(cbSav);
+
+              TextView l3 = new TextView(this); l3.setText("Protocol:"); l3.setTextColor(Color.parseColor("#CBD5E1")); l3.setTextSize(11.5f); l3.setTypeface(null, Typeface.BOLD); root.addView(l3);
+              RadioGroup rgPr = new RadioGroup(this); rgPr.setOrientation(RadioGroup.HORIZONTAL);
+              RadioButton rPA = new RadioButton(this); rPA.setText("Auto"); rPA.setTextColor(Color.WHITE); rPA.setTextSize(11f);
+              RadioButton rPS = new RadioButton(this); rPS.setText("SOCKS5"); rPS.setTextColor(Color.WHITE); rPS.setTextSize(11f);
+              RadioButton rPH = new RadioButton(this); rPH.setText("HTTP"); rPH.setTextColor(Color.WHITE); rPH.setTextSize(11f);
+              rgPr.addView(rPA); rgPr.addView(rPS); rgPr.addView(rPH);
+              if (proto == LocalProxyBridge.Protocol.SOCKS5) rPS.setChecked(true); else if (proto == LocalProxyBridge.Protocol.HTTP) rPH.setChecked(true); else rPA.setChecked(true);
+              root.addView(rgPr);
+
+              AlertDialog dlg = new AlertDialog.Builder(this).setView(root).create();
+              if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+
+              Runnable saveOpts = () -> {
+                proto = rPS.isChecked() ? LocalProxyBridge.Protocol.SOCKS5 : (rPH.isChecked() ? LocalProxyBridge.Protocol.HTTP : LocalProxyBridge.Protocol.AUTO);
+                runMode = rbOne.isChecked() ? M_ONE : M_ALL; syncMode = rbCu.isChecked() ? S_CUST : S_AUTO; saver = cbSav.isChecked();
+                prefs.edit().putString(K_PROTO, proto.name()).putString(K_MODE, runMode).putString(K_SYNC, syncMode).putBoolean(K_SAV, saver).apply();
+                if (S_CUST.equals(syncMode)) {
+                  String c = etC.getText().toString().trim();
+                  if (!c.isEmpty()) { applyCodeOrName(c, true); syncSpin(curCode); etC.setText(curCode); }
+                }
+              };
+
+              bSet.setOnClickListener(v -> {
+                String c = etC.getText().toString().trim(); if (c.isEmpty()) return;
+                syncMode = S_CUST; rbCu.setChecked(true); prefs.edit().putString(K_SYNC, S_CUST).apply();
+                applyCodeOrName(c, true); syncSpin(curCode); etC.setText(curCode);
+                sb.setText("Country: " + curCode + " (" + curTz + ")  •  Used: " + fmtBytes(bridge.getSessionBytes()));
+                Toast.makeText(this, "Country set: " + curCode + " (" + curTz + ")", Toast.LENGTH_SHORT).show();
+              });
+
+              bPaste.setOnClickListener(v -> {
+                String cl = readClip(); if (cl.isEmpty()) { Toast.makeText(this, "Clipboard empty!", Toast.LENGTH_SHORT).show(); return; }
+                String line = cl.trim().split("\\r?\\n")[0].trim(); etP.setText(line);
+                saveOpts.run(); styleTog(bTog, true); dlg.dismiss();
+                startProxy(line, proto, true, () -> refreshCurOnly());
+              });
+
+              bTog.setOnClickListener(v -> {
+                if (proxyOn) { saveOpts.run(); styleTog(bTog, false); dlg.dismiss(); stopProxy(true, null); }
+                else {
+                  String raw = etP.getText().toString().trim();
+                  if (raw.isEmpty()) { String cl = readClip(); if (!cl.isEmpty()) { raw = cl.trim().split("\\r?\\n")[0].trim(); etP.setText(raw); } }
+                  if (raw.isEmpty()) { Toast.makeText(this, "Paste or enter proxy first!", Toast.LENGTH_SHORT).show(); return; }
+                  saveOpts.run(); styleTog(bTog, true); dlg.dismiss();
+                  startProxy(raw, proto, true, () -> refreshCurOnly());
+                }
+              });
+              dlg.show();
+            }
+
+            private String extractRegion(String raw) {
+              if (raw == null) return "";
+              Matcher m = Pattern.compile("(?:region|country|cc|loc)[-_]([A-Za-z]{2})(?:[^A-Za-z]|$)", Pattern.CASE_INSENSITIVE).matcher(raw);
+              return m.find() && m.group(1) != null ? m.group(1).toUpperCase(Locale.US) : "";
+            }
+
+            private void startProxy(String raw, LocalProxyBridge.Protocol pr, boolean verify, @Nullable Runnable onReady) {
+              LocalProxyBridge.UpstreamConfig cfg = LocalProxyBridge.UpstreamConfig.parse(raw, pr);
+              if (cfg == null) { Toast.makeText(this, "Invalid proxy format!", Toast.LENGTH_SHORT).show(); if (onReady != null) onReady.run(); return; }
+              autoStopSched = false;
+              if (S_AUTO.equals(syncMode)) {
+                String hc = extractRegion(raw);
+                if (!hc.isEmpty()) { applyCodeOrName(hc, true); syncSpin(curCode); }
+              }
+              String tr = raw.trim();
+              prefs.edit().putString(K_LAST, tr).putString("proxy_" + curCode, tr).putBoolean(K_ACT, true).apply();
+              pQueue.execute(() -> {
+                try {
+                  int port = bridge.startBridge(); bridge.setUpstream(cfg);
+                  CountDownLatch latch = new CountDownLatch(1);
+                  if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+                    ProxyController.getInstance().setProxyOverride(new ProxyConfig.Builder().addProxyRule("http://127.0.0.1:" + port).build(), Runnable::run, latch::countDown);
+                    latch.await(3, TimeUnit.SECONDS);
                   }
-              }
+                  proxyOn = true; exitIp = "Checking...";
+                  runOnUiThread(() -> { updateStatus(); if (onReady != null) onReady.run(); });
+                  if (verify || S_AUTO.equals(syncMode)) verifyIp();
+                } catch (Exception e) {
+                  runOnUiThread(() -> { Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show(); if (onReady != null) onReady.run(); });
+                }
+              });
+            }
 
-              private static final Map<String, CountryProfile> CMAP = new HashMap<>();
-              static {
-                  r("IT","Italy","Europe/Rome","it-IT,it;q=0.9","it-IT","it");
-                  r("US","USA","America/New_York","en-US,en;q=0.9","en-US","en");
-                  r("GB","UK","Europe/London","en-GB,en;q=0.9","en-GB","en");
-                  r("UK","UK","Europe/London","en-GB,en;q=0.9","en-GB","en");
-                  r("DE","Germany","Europe/Berlin","de-DE,de;q=0.9","de-DE","de");
-                  r("FR","France","Europe/Paris","fr-FR,fr;q=0.9","fr-FR","fr");
-                  r("ES","Spain","Europe/Madrid","es-ES,es;q=0.9","es-ES","es");
-                  r("CA","Canada","America/Toronto","en-CA,en;q=0.9,fr-CA;q=0.8","en-CA","en");
-                  r("AF","Afghanistan","Asia/Kabul","en-US,en;q=0.9,fa-AF;q=0.8","en-US","en");
-                  r("NL","Netherlands","Europe/Amsterdam","nl-NL,nl;q=0.9","nl-NL","nl");
-                  r("PT","Portugal","Europe/Lisbon","pt-PT,pt;q=0.9","pt-PT","pt");
-                  r("BR","Brazil","America/Sao_Paulo","pt-BR,pt;q=0.9","pt-BR","pt-br");
-                  r("AU","Australia","Australia/Sydney","en-AU,en;q=0.9","en-AU","en");
-                  r("NZ","New Zealand","Pacific/Auckland","en-NZ,en;q=0.9","en-NZ","en");
-                  r("CH","Switzerland","Europe/Zurich","de-CH,de;q=0.9,fr-CH;q=0.8","de-CH","de");
-                  r("AT","Austria","Europe/Vienna","de-AT,de;q=0.9","de-AT","de");
-                  r("BE","Belgium","Europe/Brussels","nl-BE,fr-BE;q=0.9","nl-BE","nl");
-                  r("SE","Sweden","Europe/Stockholm","sv-SE,sv;q=0.9","sv-SE","sv");
-                  r("NO","Norway","Europe/Oslo","nb-NO,nb;q=0.9","nb-NO","nb");
-                  r("DK","Denmark","Europe/Copenhagen","da-DK,da;q=0.9","da-DK","da");
-                  r("FI","Finland","Europe/Helsinki","fi-FI,fi;q=0.9","fi-FI","fi");
-                  r("PL","Poland","Europe/Warsaw","pl-PL,pl;q=0.9","pl-PL","pl");
-                  r("TR","Turkey","Europe/Istanbul","tr-TR,tr;q=0.9","tr-TR","tr");
-                  r("JP","Japan","Asia/Tokyo","ja-JP,ja;q=0.9","ja-JP","ja");
-                  r("KR","South Korea","Asia/Seoul","ko-KR,ko;q=0.9","ko-KR","ko");
-                  r("IN","India","Asia/Kolkata","en-IN,en;q=0.9,hi;q=0.8","en-IN","en");
-                  r("BD","Bangladesh","Asia/Dhaka","bn-BD,bn;q=0.9,en;q=0.8","bn-BD","bn");
-                  r("PK","Pakistan","Asia/Karachi","en-PK,ur;q=0.9","en-PK","en");
-                  r("ID","Indonesia","Asia/Jakarta","id-ID,id;q=0.9","id-ID","id");
-                  r("MY","Malaysia","Asia/Kuala_Lumpur","ms-MY,ms;q=0.9,en;q=0.8","ms-MY","ms");
-                  r("SG","Singapore","Asia/Singapore","en-SG,en;q=0.9","en-SG","en");
-                  r("TH","Thailand","Asia/Bangkok","th-TH,th;q=0.9","th-TH","th");
-                  r("VN","Vietnam","Asia/Ho_Chi_Minh","vi-VN,vi;q=0.9","vi-VN","vi");
-                  r("PH","Philippines","Asia/Manila","en-PH,tl;q=0.9","en-PH","tl");
-                  r("AE","UAE","Asia/Dubai","ar-AE,ar;q=0.9,en;q=0.8","ar-AE","ar");
-                  r("SA","Saudi Arabia","Asia/Riyadh","ar-SA,ar;q=0.9","ar-SA","ar");
-                  r("QA","Qatar","Asia/Qatar","ar-QA,ar;q=0.9,en;q=0.8","ar-QA","ar");
-                  r("KW","Kuwait","Asia/Kuwait","ar-KW,ar;q=0.9,en;q=0.8","ar-KW","ar");
-                  r("EG","Egypt","Africa/Cairo","ar-EG,ar;q=0.9","ar-EG","ar");
-                  r("ZA","South Africa","Africa/Johannesburg","en-ZA,en;q=0.9","en-ZA","en");
-                  r("NG","Nigeria","Africa/Lagos","en-NG,en;q=0.9","en-NG","en");
-                  r("MX","Mexico","America/Mexico_City","es-MX,es;q=0.9","es-MX","es");
-                  r("AR","Argentina","America/Argentina/Buenos_Aires","es-AR,es;q=0.9","es-AR","es");
-                  r("CO","Colombia","America/Bogota","es-CO,es;q=0.9","es-CO","es");
-                  r("CL","Chile","America/Santiago","es-CL,es;q=0.9","es-CL","es");
-                  r("PE","Peru","America/Lima","es-PE,es;q=0.9","es-PE","es");
-                  r("RO","Romania","Europe/Bucharest","ro-RO,ro;q=0.9","ro-RO","ro");
-                  r("GR","Greece","Europe/Athens","el-GR,el;q=0.9","el-GR","el");
-                  r("CZ","Czechia","Europe/Prague","cs-CZ,cs;q=0.9","cs-CZ","cs");
-                  r("HU","Hungary","Europe/Budapest","hu-HU,hu;q=0.9","hu-HU","hu");
-                  r("UA","Ukraine","Europe/Kyiv","uk-UA,uk;q=0.9","uk-UA","uk");
-                  r("RU","Russia","Europe/Moscow","ru-RU,ru;q=0.9","ru-RU","ru");
-                  r("IE","Ireland","Europe/Dublin","en-IE,en;q=0.9","en-IE","en");
-                  r("IL","Israel","Asia/Jerusalem","he-IL,he;q=0.9,en;q=0.8","he-IL","he");
-                  r("NP","Nepal","Asia/Kathmandu","ne-NP,ne;q=0.9,en;q=0.8","ne-NP","ne");
-                  r("LK","Sri Lanka","Asia/Colombo","en-LK,si;q=0.9","en-LK","en");
-                  r("KZ","Kazakhstan","Asia/Almaty","kk-KZ,ru;q=0.9","kk-KZ","ru");
-                  r("UZ","Uzbekistan","Asia/Tashkent","uz-UZ,ru;q=0.9","uz-UZ","ru");
-              }
-              private static void r(String c, String n, String t, String a, String p, String i) {
-                  CMAP.put(c.toUpperCase(Locale.US), new CountryProfile(c, n, t, a, p, i));
-              }
+            private void stopProxy(boolean refresh, @Nullable Runnable onDone) {
+              proxyOn = false; autoStopSched = false; exitIp = "";
+              prefs.edit().putBoolean(K_ACT, false).apply(); bridge.setUpstream(null);
+              clearSysProxy(() -> { if (refresh) refreshCurOnly(); if (onDone != null) onDone.run(); });
+            }
 
-              private final LocalProxyBridge bridge = new LocalProxyBridge();
-              private final ExecutorService proxyQueue = Executors.newSingleThreadExecutor();
-              private final ExecutorService ipExec = Executors.newSingleThreadExecutor();
-              private final Handler mainHandler = new Handler(Looper.getMainLooper());
-              private final Random random = new Random();
+            private void clearSysProxy(@Nullable Runnable onDone) {
+              pQueue.execute(() -> {
+                try {
+                  CountDownLatch latch = new CountDownLatch(1);
+                  if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) { ProxyController.getInstance().clearProxyOverride(Runnable::run, latch::countDown); latch.await(3, TimeUnit.SECONDS); }
+                } catch (Exception ignored) {}
+                runOnUiThread(() -> { updateStatus(); if (onDone != null) onDone.run(); });
+              });
+            }
 
-              private WebView webView;
-              private Spinner spinner;
-              private TextView txtStatus;
-              private Button btnProxyTop;
-              private SharedPreferences prefs;
-              private ScriptHandler docStartHandler;
-
-              private String curCountry = "Italy", curCode = "IT", curTz = "Europe/Rome";
-              private String curAccept = "it-IT,it;q=0.9", curPrimary = "it-IT", curIg = "it";
-              private String chromeFull = "131.0.6778.200", chromeMajor = "131", model = "Pixel 8 Pro", ua = "";
-
-              private boolean proxyOn = false, dataSaver = true, oneTimeAutoStopScheduled = false;
-              private String runMode = MODE_ALL, syncMode = SYNC_AUTO, exitIp = "";
-              private LocalProxyBridge.Protocol proto = LocalProxyBridge.Protocol.AUTO;
-              private int nr = 1, ng = -1, nb = 1, blockedCount = 0;
-              private boolean spinInit = false, skipSpin = false;
-
-              @SuppressLint("SetJavaScriptEnabled")
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  setContentView(R.layout.activity_main);
-                  if (getSupportActionBar() != null) getSupportActionBar().hide();
-
-                  prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-                  runMode = prefs.getString(K_MODE, MODE_ALL);
-                  syncMode = prefs.getString(K_SYNC, SYNC_AUTO);
-                  dataSaver = prefs.getBoolean(K_SAVER, true);
-                  try { proto = LocalProxyBridge.Protocol.valueOf(prefs.getString(K_PROTO, "AUTO")); }
-                  catch (Exception e) { proto = LocalProxyBridge.Protocol.AUTO; }
-
-                  spinner = findViewById(R.id.countrySpinner);
-                  txtStatus = findViewById(R.id.txtStatus);
-                  webView = findViewById(R.id.webView);
-                  btnProxyTop = findViewById(R.id.btnProxy);
-
-                  detectChrome();
-                  randomizeFp();
-                  setupWebView();
-                  setupSpinner();
-
-                  findViewById(R.id.btnRefresh).setOnClickListener(v -> {
-                      if (webView != null) {
-                          Toast.makeText(this, "Refreshing page...", Toast.LENGTH_SHORT).show();
-                          webView.reload();
-                      }
-                  });
-                  btnProxyTop.setOnClickListener(v -> showProxyDialog());
-                  findViewById(R.id.btnIp).setOnClickListener(v -> {
-                      txtStatus.setText("Checking IP on whoer.net...");
-                      loadUrl("https://whoer.net");
-                  });
-                  findViewById(R.id.btnCookie).setOnClickListener(v -> copyCookies());
-                  findViewById(R.id.btnIg).setOnClickListener(v -> openIg());
-                  findViewById(R.id.btnWipe).setOnClickListener(v -> wipeAll());
-
-                  try { bridge.startBridge(); } catch (Exception ignored) {}
-
-                  boolean wasOn = prefs.getBoolean(K_ACTIVE, false);
-                  String saved = getSavedProxy();
-                  if (MODE_ALL.equals(runMode) && wasOn && !saved.isEmpty()) {
-                      startProxy(saved, proto, true, () -> loadUrl(igUrl()));
-                  } else {
-                      clearSysProxy(() -> loadUrl(igUrl()));
-                  }
-              }
-
-              private void detectChrome() {
+            private void verifyIp() {
+              ipExec.execute(() -> {
+                int port = bridge.getLocalPort(); if (port <= 0 || !proxyOn) return;
+                Proxy jp = new Proxy(Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", port));
+                String ip = "", cc = "", tz = "";
+                String[] urls = {"https://ipwho.is/", "http://ip-api.com/json/?fields=status,countryCode,timezone,query", "https://ipapi.co/json/"};
+                for (String u : urls) {
+                  if (!ip.isEmpty()) break;
                   try {
-                      Matcher m = Pattern.compile("Chrome/(\\d+\\.\\d+\\.\\d+\\.\\d+)").matcher(WebSettings.getDefaultUserAgent(this));
-                      if (m.find() && m.group(1) != null) { chromeFull = m.group(1); chromeMajor = chromeFull.split("\\.")[0]; }
-                  } catch (Throwable ignored) {}
-              }
-
-              private boolean isBlockedForSaver(String url) {
-                  if (!dataSaver || url == null) return false;
-                  String u = url.toLowerCase(Locale.US);
-                  if (u.contains("doubleclick.net") || u.contains("googlesyndication") || u.contains("google-analytics")
-                          || u.contains("googletagmanager") || u.contains("adservice.google") || u.contains("pagead2")
-                          || u.contains("facebook.net/signals") || u.contains("logging_client_events")
-                          || u.contains("/ajax/bz") || u.contains("crashlytics") || u.contains("sentry.io")
-                          || u.contains("mc.yandex") || u.contains("hotjar") || u.contains("taboola")) {
-                      return true;
+                    HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection(jp);
+                    c.setConnectTimeout(9000); c.setReadTimeout(9000); c.setRequestProperty("User-Agent", "Mozilla/5.0");
+                    if (c.getResponseCode() == 200) {
+                      JSONObject j = new JSONObject(readAll(c.getInputStream()));
+                      if (u.contains("ipwho")) { if (j.optBoolean("success")) { ip=j.optString("ip"); cc=j.optString("country_code"); JSONObject t=j.optJSONObject("timezone"); if (t!=null) tz=t.optString("id"); } }
+                      else if (u.contains("ip-api")) { if ("success".equals(j.optString("status"))) { ip=j.optString("query"); cc=j.optString("countryCode"); tz=j.optString("timezone"); } }
+                      else { ip=j.optString("ip"); cc=j.optString("country_code"); tz=j.optString("timezone"); }
+                    }
+                    c.disconnect();
+                  } catch (Exception ignored) {}
+                }
+                final String fIp = ip, fCc = cc.toUpperCase(Locale.US), fTz = tz;
+                runOnUiThread(() -> {
+                  if (isFinishing() || isDestroyed() || !proxyOn) return;
+                  if (fIp.isEmpty()) { exitIp = "Failed/Blocked"; updateStatus(); Toast.makeText(this, "Proxy unreachable! Direct IP protected.", Toast.LENGTH_SHORT).show(); return; }
+                  exitIp = fIp;
+                  if (S_AUTO.equals(syncMode) && !fCc.isEmpty()) {
+                    CP p = CMAP.get(fCc);
+                    if (p != null) { applyProf(p, false); if (!fTz.isEmpty()) curTz = fTz; }
+                    else { curCode=fCc; curCountry=fCc; if (!fTz.isEmpty()) curTz=fTz; curAccept="en-US,en;q=0.9"; curPrimary="en-US"; curIg="en"; prefs.edit().putString(K_CODE, fCc).apply(); }
+                    regDocScript(); syncSpin(fCc); injectJs(webView);
                   }
-                  if (u.contains(".mp4") || u.contains(".m4a") || u.contains(".webm") || u.contains(".m3u8") || u.contains(".ts?")) {
-                      return true;
-                  }
-                  return false;
+                  updateStatus(); Toast.makeText(this, "Connected: " + fIp + " (" + curCode + ")", Toast.LENGTH_SHORT).show();
+                });
+              });
+            }
+
+            private String readAll(InputStream is) throws IOException {
+              BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+              StringBuilder sb = new StringBuilder(); String l; while ((l = br.readLine()) != null) sb.append(l); br.close(); return sb.toString();
+            }
+
+            private void syncSpin(String cc) {
+              if (spinAd == null) return;
+              int idx = 7; String u = cc == null ? "" : cc.toUpperCase(Locale.US);
+              if ("IT".equals(u)) idx=0; else if ("US".equals(u)) idx=1; else if ("GB".equals(u)||"UK".equals(u)) idx=2;
+              else if ("DE".equals(u)) idx=3; else if ("FR".equals(u)) idx=4; else if ("ES".equals(u)) idx=5; else if ("CA".equals(u)) idx=6;
+              spinItems.set(7, (idx == 7 && !u.isEmpty()) ? u : "Custom"); spinAd.notifyDataSetChanged();
+              prefs.edit().putInt(K_IDX, idx).apply();
+              if (spinner.getSelectedItemPosition() != idx) { skipSpin = true; spinner.setSelection(idx, false); }
+            }
+
+            private void openIg() {
+              String s = getSavedProxy();
+              if (M_ONE.equals(runMode) && !proxyOn && !s.isEmpty()) startProxy(s, proto, true, () -> loadUrl(igUrl())); else loadUrl(igUrl());
+            }
+            private String igUrl() { return IG_LOGIN + "?hl=" + curIg; }
+            private String getSavedProxy() { String c = prefs.getString("proxy_" + curCode, ""); return !c.isEmpty() ? c : prefs.getString(K_LAST, ""); }
+            private String readClip() {
+              ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+              if (cm == null || !cm.hasPrimaryClip()) return "";
+              ClipData d = cm.getPrimaryClip(); if (d == null || d.getItemCount() == 0) return "";
+              CharSequence t = d.getItemAt(0).coerceToText(this); return t != null ? t.toString() : "";
+            }
+            private void copyCookies() {
+              CookieManager cm = CookieManager.getInstance(); cm.flush();
+              String c = cm.getCookie("https://www.instagram.com"); if (c == null || c.trim().isEmpty()) c = cm.getCookie("https://instagram.com");
+              if (c == null || c.trim().isEmpty()) { Toast.makeText(this, "No Instagram cookies found", Toast.LENGTH_SHORT).show(); return; }
+              ClipboardManager cb = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+              if (cb != null) { cb.setPrimaryClip(ClipData.newPlainText("Instagram Cookies", c)); Toast.makeText(this, "Instagram cookies copied!", Toast.LENGTH_SHORT).show(); }
+            }
+            private void wipeAll() {
+              bridge.resetSessionBytes(); autoStopSched = false;
+              try {
+                webView.stopLoading();
+                webView.evaluateJavascript("try{if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister();});});}}catch(e){}", null);
+                webView.clearCache(true); webView.clearHistory(); webView.clearFormData(); webView.clearSslPreferences(); WebStorage.getInstance().deleteAllData();
+              } catch (Throwable ignored) {}
+              CookieManager cm = CookieManager.getInstance();
+              cm.removeAllCookies(v -> runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                cm.flush(); randomizeFp(); webView.getSettings().setUserAgentString(ua); regDocScript();
+                if (M_ONE.equals(runMode)) {
+                  prefs.edit().remove(K_LAST).remove("proxy_" + curCode).apply();
+                  stopProxy(false, () -> { loadUrl(igUrl()); Toast.makeText(this, "Wiped & 1-Time Proxy Cleared", Toast.LENGTH_SHORT).show(); });
+                } else { updateStatus(); loadUrl(igUrl()); Toast.makeText(this, "Wiped & Fingerprint randomized", Toast.LENGTH_SHORT).show(); }
+              }));
+            }
+            private void randomizeFp() {
+              String nxt = MODELS[rng.nextInt(MODELS.length)];
+              if (MODELS.length > 1 && nxt.equals(model)) nxt = MODELS[(rng.nextInt(MODELS.length - 1) + 1) % MODELS.length];
+              model = nxt; ua = "Mozilla/5.0 (Linux; Android 14; " + model + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Mobile Safari/537.36";
+              nr = rng.nextBoolean() ? 1 : -1; ng = rng.nextBoolean() ? 1 : -1; nb = rng.nextBoolean() ? 1 : -1;
+            }
+            private void loadUrl(String u) {
+              if (webView == null || isFinishing() || isDestroyed()) return;
+              Map<String, String> h = new HashMap<>(); h.put("Accept-Language", curAccept); webView.loadUrl(u, h);
+            }
+            private void refreshCurOnly() {
+              if (webView == null || isFinishing() || isDestroyed()) return;
+              String c = webView.getUrl(); if (c != null && !c.isEmpty() && !"about:blank".equals(c)) webView.reload(); else loadUrl(igUrl());
+            }
+            private void updateStatus() {
+              if (txtStatus == null) return;
+              String m = M_ONE.equals(runMode) ? "1-Time" : "All-Time", used = fmtBytes(bridge.getSessionBytes());
+              if (proxyOn) {
+                String ip = exitIp.isEmpty() ? "Connected" : exitIp;
+                txtStatus.setTextColor("Failed/Blocked".equals(exitIp) ? Color.parseColor("#FF5252") : Color.parseColor("#00E676"));
+                txtStatus.setText(curCode + "(" + curIg + ") | " + ip + " | Used: " + used + " [" + m + "]");
+                if (btnProxyTop != null) btnProxyTop.setBackgroundResource(R.drawable.bg_btn_proxy_on);
+              } else {
+                txtStatus.setTextColor(Color.parseColor("#FFD54F"));
+                txtStatus.setText(curCode + "(" + curIg + ") | " + curTz + " | Direct | Used: " + used);
+                if (btnProxyTop != null) btnProxyTop.setBackgroundResource(R.drawable.bg_btn_dark);
               }
-
-              @SuppressLint("SetJavaScriptEnabled")
-              @SuppressWarnings("deprecation")
-              private void setupWebView() {
-                  WebSettings s = webView.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  s.setDatabaseEnabled(true);
-                  s.setUseWideViewPort(true);
-                  s.setLoadWithOverviewMode(true);
-                  s.setBuiltInZoomControls(true);
-                  s.setDisplayZoomControls(false);
-                  s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-                  s.setMediaPlaybackRequiresUserGesture(true);
-                  s.setUserAgentString(ua);
-
-                  if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
-                      try { WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, Collections.emptySet()); } catch (Throwable ignored) {}
-                  }
-                  CookieManager cm = CookieManager.getInstance();
-                  cm.setAcceptCookie(true);
-                  cm.setAcceptThirdPartyCookies(webView, true);
-                  regDocScript();
-
-                  webView.setWebViewClient(new WebViewClient() {
-                      @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                          String url = request != null && request.getUrl() != null ? request.getUrl().toString() : "";
-                          if (isBlockedForSaver(url)) {
-                              blockedCount++;
-                              return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
-                          }
-                          return super.shouldInterceptRequest(view, request);
-                      }
-
-                      @Override public void onPageStarted(WebView v, String u, Bitmap f) {
-                          super.onPageStarted(v, u, f);
-                          injectJs(v);
-                          updateStatus();
-                      }
-
-                      @Override public void onPageFinished(WebView v, String u) {
-                          super.onPageFinished(v, u);
-                          injectJs(v);
-                          CookieManager.getInstance().flush();
-                          checkOneTimeAccountOpened(u);
-                          updateStatus();
-                      }
-                  });
+            }
+            private String buildSpoofJs() {
+              int offFb = -(TimeZone.getTimeZone(curTz).getOffset(System.currentTimeMillis()) / 60000);
+              String tz=curTz.replace("'",""), lg=curPrimary.replace("'",""), sl=curIg.replace("'",""), mj=chromeMajor.replace("'",""), fl=chromeFull.replace("'",""), md=model.replace("'","");
+              return "(function(){"
+                + "try{Object.defineProperty(Navigator.prototype,'webdriver',{get:function(){return false;},configurable:true});}catch(e){}"
+                + "try{Object.defineProperty(navigator,'webdriver',{get:function(){return false;},configurable:true});}catch(e){}"
+                + "try{Object.defineProperty(Navigator.prototype,'platform',{get:function(){return 'Linux armv8l';},configurable:true});}catch(e){}"
+                + "try{Object.defineProperty(Navigator.prototype,'maxTouchPoints',{get:function(){return 5;},configurable:true});}catch(e){}"
+                + "try{Object.defineProperty(Navigator.prototype,'hardwareConcurrency',{get:function(){return 8;},configurable:true});}catch(e){}"
+                + "try{Object.defineProperty(Navigator.prototype,'deviceMemory',{get:function(){return 8;},configurable:true});}catch(e){}"
+                + "try{if(!window.chrome)Object.defineProperty(window,'chrome',{value:{runtime:{},app:{isInstalled:false},csi:function(){},loadTimes:function(){}},writable:true,configurable:true});}catch(e){}"
+                + "try{var uad={brands:[{brand:'Chromium',version:'"+mj+"'},{brand:'Google Chrome',version:'"+mj+"'},{brand:'Not_A Brand',version:'24'}],mobile:true,platform:'Android',getHighEntropyValues:function(){return Promise.resolve({architecture:'',bitness:'',brands:this.brands,fullVersionList:[{brand:'Chromium',version:'"+fl+"'},{brand:'Google Chrome',version:'"+fl+"'}],mobile:true,model:'"+md+"',platform:'Android',platformVersion:'14.0.0',uaFullVersion:'"+fl+"'});},toJSON:function(){return{brands:this.brands,mobile:true,platform:'Android'};}};Object.defineProperty(Navigator.prototype,'userAgentData',{get:function(){return uad;},configurable:true});}catch(e){}"
+                + "try{var cn={effectiveType:'4g',rtt:50,downlink:10,saveData:false,onchange:null,addEventListener:function(){},removeEventListener:function(){}};Object.defineProperty(Navigator.prototype,'connection',{get:function(){return cn;},configurable:true});Object.defineProperty(navigator,'connection',{get:function(){return cn;},configurable:true});}catch(e){}"
+                + "try{Object.defineProperty(Navigator.prototype,'language',{get:function(){return '"+lg+"';},configurable:true});Object.defineProperty(Navigator.prototype,'languages',{get:function(){return['"+lg+"','"+sl+"'];},configurable:true});}catch(e){}"
+                + "try{if(document&&document.documentElement)document.documentElement.lang='"+sl+"';}catch(e){}"
+                + "try{window.__mtz='"+tz+"';window.__mlg='"+lg+"';window.__mfb="+offFb+";if(!window.__mtp){window.__mtp=true;var OD=Intl.DateTimeFormat,OR=OD.prototype.resolvedOptions;Intl.DateTimeFormat=function(l,o){var op=o?Object.assign({},o):{};if(!op.timeZone)op.timeZone=window.__mtz;try{return new OD(l||window.__mlg,op);}catch(er){return new OD(l,o);}};Intl.DateTimeFormat.prototype=OD.prototype;Intl.DateTimeFormat.supportedLocalesOf=OD.supportedLocalesOf;Intl.DateTimeFormat.prototype.resolvedOptions=function(){var r=OR.apply(this,arguments);r.timeZone=window.__mtz;return r;};Date.prototype.getTimezoneOffset=function(){try{var p=new OD('en-US',{timeZone:window.__mtz,timeZoneName:'shortOffset'}).formatToParts(this);for(var i=0;i<p.length;i++){if(p[i].type==='timeZoneName'){var v=p[i].value;if(v==='GMT'||v==='UTC')return 0;var m=v.match(/GMT([+-])(\\d+)(?::(\\d+))?/);if(m){var mn=parseInt(m[2],10)*60+(m[3]?parseInt(m[3],10):0);return m[1]==='+'?-mn:mn;}}}}catch(e){}return window.__mfb;};}}catch(e){}"
+                + "try{window.__mn=["+nr+","+ng+","+nb+"];if(!window.__mcp){window.__mcp=true;var oD=HTMLCanvasElement.prototype.toDataURL,oB=HTMLCanvasElement.prototype.toBlob,oG=CanvasRenderingContext2D.prototype.getImageData;function an(c){try{var w=c.width,h=c.height;if(w<=0||h<=0||w*h>4000000)return c;var t=document.createElement('canvas');t.width=w;t.height=h;var x=t.getContext('2d');x.drawImage(c,0,0);var im=oG.call(x,0,0,w,h),d=im.data,n=window.__mn;for(var i=0;i<d.length;i+=16){if(d[i+3]>0){d[i]=Math.max(0,Math.min(255,d[i]+n[0]));d[i+1]=Math.max(0,Math.min(255,d[i+1]+n[1]));d[i+2]=Math.max(0,Math.min(255,d[i+2]+n[2]));}}x.putImageData(im,0,0);return t;}catch(e){return c;}}HTMLCanvasElement.prototype.toDataURL=function(){return oD.apply(an(this),arguments);};HTMLCanvasElement.prototype.toBlob=function(){return oB.apply(an(this),arguments);};CanvasRenderingContext2D.prototype.getImageData=function(){var im=oG.apply(this,arguments);try{var d=im.data,n=window.__mn;for(var i=0;i<d.length;i+=16){if(d[i+3]>0){d[i]=Math.max(0,Math.min(255,d[i]+n[0]));d[i+1]=Math.max(0,Math.min(255,d[i+1]+n[1]));d[i+2]=Math.max(0,Math.min(255,d[i+2]+n[2]));}}}catch(e){}return im;};}}catch(e){}"
+                + "try{var rp=['RTCPeerConnection','webkitRTCPeerConnection','mozRTCPeerConnection','RTCDataChannel','RTCSessionDescription','RTCIceCandidate'];for(var i=0;i<rp.length;i++){try{Object.defineProperty(window,rp[i],{get:function(){return undefined;},set:function(){},configurable:false});}catch(e1){try{window[rp[i]]=undefined;}catch(e2){}}}}catch(e){}"
+                + "})();";
+            }
+            private void regDocScript() {
+              if (webView == null) return;
+              if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                try { if (docHandler != null) { docHandler.remove(); docHandler = null; } docHandler = WebViewCompat.addDocumentStartJavaScript(webView, buildSpoofJs(), Collections.singleton("*")); } catch (Throwable ignored) {}
               }
-
-              private void checkOneTimeAccountOpened(String url) {
-                  if (!MODE_ONE.equals(runMode) || !proxyOn || oneTimeAutoStopScheduled || url == null) return;
-                  if (!url.contains("instagram.com")) return;
-                  String lower = url.toLowerCase(Locale.US);
-                  // Still on signup/login/challenge page -> keep proxy active
-                  if (lower.contains("/accounts/login") || lower.contains("/accounts/emailsignup")
-                          || lower.contains("/challenge/") || lower.contains("/accounts/signup")) {
-                      return;
-                  }
-                  String cookies = CookieManager.getInstance().getCookie("https://www.instagram.com");
-                  if (cookies != null && cookies.contains("sessionid=")) {
-                      oneTimeAutoStopScheduled = true;
-                      mainHandler.postDelayed(() -> {
-                          if (!isFinishing() && !isDestroyed() && proxyOn && MODE_ONE.equals(runMode)) {
-                              stopProxy(() -> Toast.makeText(MainActivity.this,
-                                      "Account Opened! Auto-IG Proxy Stopped (Data Saved)", Toast.LENGTH_LONG).show());
-                          }
-                      }, 1500);
-                  }
-              }
-
-              private void setupSpinner() {
-                  ArrayAdapter<String> ad = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, COUNTRIES) {
-                      @NonNull @Override public View getView(int p, @Nullable View c, @NonNull ViewGroup par) {
-                          View v = super.getView(p, c, par);
-                          if (v instanceof TextView) {
-                              ((TextView) v).setTextColor(Color.WHITE);
-                              ((TextView) v).setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-                              ((TextView) v).setSingleLine(true);
-                              ((TextView) v).setPadding(dp(8), 0, 0, 0);
-                          }
-                          return v;
-                      }
-                      @Override public View getDropDownView(int p, @Nullable View c, @NonNull ViewGroup par) {
-                          View v = super.getDropDownView(p, c, par);
-                          if (v instanceof TextView) {
-                              ((TextView) v).setTextColor(Color.WHITE);
-                              ((TextView) v).setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-                              v.setBackgroundColor(Color.parseColor("#1A202C"));
-                              v.setPadding(24, 24, 24, 24);
-                          }
-                          return v;
-                      }
-                  };
-                  ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-                  spinner.setAdapter(ad);
-                  int idx = prefs.getInt(K_IDX, 0);
-                  if (idx < 0 || idx >= COUNTRIES.length) idx = 0;
-                  spinner.setSelection(idx, false);
-                  applyCountryName(COUNTRIES[idx], false);
-
-                  spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                      @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                          if (!spinInit) { spinInit = true; return; }
-                          if (skipSpin) { skipSpin = false; return; }
-                          prefs.edit().putInt(K_IDX, pos).apply();
-                          String sel = COUNTRIES[pos];
-                          if ("Custom".equals(sel)) {
-                              applyCode(prefs.getString(K_CODE, "IT"), true);
-                              showCustomCodeDialog();
-                              return;
-                          }
-                          applyCountryName(sel, true);
-                          String cp = prefs.getString("proxy_" + curCode, "");
-                          if (!cp.isEmpty()) startProxy(cp, proto, true, () -> reloadCurOrIg());
-                          else reloadCurOrIg();
-                      }
-                      @Override public void onNothingSelected(AdapterView<?> p) {}
-                  });
-              }
-
-              private void applyCountryName(String name, boolean sync) {
-                  if ("Custom".equals(name)) { applyCode(prefs.getString(K_CODE, "IT"), sync); return; }
-                  CountryProfile f = null;
-                  for (CountryProfile p : CMAP.values()) if (p.name.equalsIgnoreCase(name)) { f = p; break; }
-                  applyProf(f != null ? f : CMAP.get("IT"), sync);
-              }
-
-              private void applyCode(String rawCode, boolean sync) {
-                  String code = (rawCode == null || rawCode.trim().isEmpty()) ? "IT" : rawCode.trim().toUpperCase(Locale.US);
-                  prefs.edit().putString(K_CODE, code).apply();
-                  CountryProfile p = CMAP.get(code);
-                  if (p != null) { applyProf(p, sync); return; }
-                  curCode = code; curCountry = code;
-                  curAccept = "en-US,en;q=0.9"; curPrimary = "en-US"; curIg = "en";
-                  if (sync) regDocScript();
-                  updateStatus();
-              }
-
-              private void applyProf(CountryProfile p, boolean sync) {
-                  if (p == null) return;
-                  curCode = p.code; curCountry = p.name; curTz = p.tz;
-                  curAccept = p.accept; curPrimary = p.primary; curIg = p.ig;
-                  if (sync) regDocScript();
-                  updateStatus();
-              }
-
-              private void showCustomCodeDialog() {
-                  if (isFinishing() || isDestroyed()) return;
-                  EditText et = new EditText(this);
-                  et.setHint("Short Code (e.g. IT, US, GB, DE, AF, NL)");
-                  et.setText(prefs.getString(K_CODE, "IT"));
-                  et.setSingleLine(true);
-                  et.setFilters(new InputFilter[]{new InputFilter.AllCaps(), new InputFilter.LengthFilter(4)});
-                  new AlertDialog.Builder(this).setTitle("Custom Country").setView(et)
-                          .setPositiveButton("Apply", (d, w) -> {
-                              applyCode(et.getText().toString(), true);
-                              String cp = prefs.getString("proxy_" + curCode, "");
-                              if (!cp.isEmpty()) startProxy(cp, proto, true, () -> reloadCurOrIg());
-                              else reloadCurOrIg();
-                          }).setNegativeButton("Cancel", null).show();
-              }
-
-              private GradientDrawable pill(int color, int radiusDp, int strokeColor) {
-                  GradientDrawable gd = new GradientDrawable();
-                  gd.setColor(color);
-                  gd.setCornerRadius(dp(radiusDp));
-                  if (strokeColor != 0) gd.setStroke(dp(1), strokeColor);
-                  return gd;
-              }
-
-              private void styleToggleBtn(Button btn, boolean active) {
-                  if (active) {
-                      btn.setBackground(pill(Color.parseColor("#00C853"), 24, Color.parseColor("#69F0AE")));
-                      btn.setText("●  PROXY ON  •  TAP TO STOP");
-                  } else {
-                      btn.setBackground(pill(Color.parseColor("#D32F2F"), 24, Color.parseColor("#FF8A80")));
-                      btn.setText("○  PROXY OFF  •  TAP TO START");
-                  }
-              }
-
-              private void showProxyDialog() {
-                  if (isFinishing() || isDestroyed()) return;
-
-                  LinearLayout root = new LinearLayout(this);
-                  root.setOrientation(LinearLayout.VERTICAL);
-                  root.setBackground(pill(Color.parseColor("#111622"), 18, Color.parseColor("#2A3447")));
-                  root.setPadding(dp(16), dp(14), dp(16), dp(14));
-
-                  LinearLayout hdr = new LinearLayout(this);
-                  hdr.setOrientation(LinearLayout.HORIZONTAL);
-                  hdr.setGravity(Gravity.CENTER_VERTICAL);
-                  ImageView logo = new ImageView(this);
-                  logo.setImageResource(R.drawable.ic_logo_fg);
-                  hdr.addView(logo, new LinearLayout.LayoutParams(dp(28), dp(28)));
-
-                  LinearLayout titleCol = new LinearLayout(this);
-                  titleCol.setOrientation(LinearLayout.VERTICAL);
-                  titleCol.setPadding(dp(8), 0, 0, 0);
-                  TextView title = new TextView(this);
-                  title.setText("Phantom Browse Control");
-                  title.setTextColor(Color.WHITE);
-                  title.setTextSize(15.5f);
-                  title.setTypeface(null, Typeface.BOLD);
-                  titleCol.addView(title);
-                  TextView sub = new TextView(this);
-                  sub.setText("Auto HTTP/SOCKS5 + Zero-Leak Kill-Switch");
-                  sub.setTextColor(Color.parseColor("#8FA1B9"));
-                  sub.setTextSize(10.5f);
-                  titleCol.addView(sub);
-                  hdr.addView(titleCol);
-                  root.addView(hdr);
-
-                  LinearLayout inputRow = new LinearLayout(this);
-                  inputRow.setOrientation(LinearLayout.HORIZONTAL);
-                  inputRow.setGravity(Gravity.CENTER_VERTICAL);
-                  inputRow.setPadding(0, dp(10), 0, 0);
-
-                  EditText etProxy = new EditText(this);
-                  etProxy.setHint("Paste ip:port:user:pass or socks5://...");
-                  etProxy.setHintTextColor(Color.parseColor("#6B7A90"));
-                  etProxy.setTextColor(Color.WHITE);
-                  etProxy.setTextSize(12f);
-                  etProxy.setSingleLine(true);
-                  etProxy.setBackground(pill(Color.parseColor("#1B2230"), 10, Color.parseColor("#334155")));
-                  etProxy.setPadding(dp(10), dp(9), dp(10), dp(9));
-                  etProxy.setText(getSavedProxy());
-                  inputRow.addView(etProxy, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-                  Button btnPaste = new Button(this);
-                  btnPaste.setText("PASTE");
-                  btnPaste.setTextColor(Color.WHITE);
-                  btnPaste.setTextSize(11f);
-                  btnPaste.setTypeface(null, Typeface.BOLD);
-                  btnPaste.setAllCaps(false);
-                  btnPaste.setBackground(pill(Color.parseColor("#1E88E5"), 10, 0));
-                  LinearLayout.LayoutParams lpPaste = new LinearLayout.LayoutParams(dp(68), dp(38));
-                  lpPaste.setMarginStart(dp(6));
-                  inputRow.addView(btnPaste, lpPaste);
-                  root.addView(inputRow);
-
-                  Button btnToggle = new Button(this);
-                  btnToggle.setTextColor(Color.WHITE);
-                  btnToggle.setTextSize(13f);
-                  btnToggle.setTypeface(null, Typeface.BOLD);
-                  btnToggle.setAllCaps(false);
-                  styleToggleBtn(btnToggle, proxyOn);
-                  LinearLayout.LayoutParams lpTog = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
-                  lpTog.setMargins(0, dp(12), 0, dp(10));
-                  root.addView(btnToggle, lpTog);
-
-                  TextView lblSync = new TextView(this);
-                  lblSync.setText("Country Mode:");
-                  lblSync.setTextColor(Color.parseColor("#CBD5E1"));
-                  lblSync.setTextSize(11.5f);
-                  lblSync.setTypeface(null, Typeface.BOLD);
-                  root.addView(lblSync);
-
-                  RadioGroup rgSync = new RadioGroup(this);
-                  rgSync.setOrientation(RadioGroup.HORIZONTAL);
-                  RadioButton rbAutoC = new RadioButton(this); rbAutoC.setText("Auto"); rbAutoC.setTextColor(Color.WHITE); rbAutoC.setTextSize(11.5f);
-                  RadioButton rbCustC = new RadioButton(this); rbCustC.setText("Custom"); rbCustC.setTextColor(Color.WHITE); rbCustC.setTextSize(11.5f);
-                  rgSync.addView(rbAutoC); rgSync.addView(rbCustC);
-                  root.addView(rgSync);
-
-                  EditText etCode = new EditText(this);
-                  etCode.setHint("Country Short Code (IT, US, GB, DE, AF, NL...)");
-                  etCode.setHintTextColor(Color.parseColor("#6B7A90"));
-                  etCode.setTextColor(Color.WHITE);
-                  etCode.setTextSize(12f);
-                  etCode.setSingleLine(true);
-                  etCode.setFilters(new InputFilter[]{new InputFilter.AllCaps(), new InputFilter.LengthFilter(4)});
-                  etCode.setBackground(pill(Color.parseColor("#1B2230"), 10, Color.parseColor("#334155")));
-                  etCode.setPadding(dp(10), dp(8), dp(10), dp(8));
-                  etCode.setText(prefs.getString(K_CODE, curCode));
-                  root.addView(etCode);
-
-                  if (SYNC_CUSTOM.equals(syncMode)) { rbCustC.setChecked(true); etCode.setVisibility(View.VISIBLE); }
-                  else { rbAutoC.setChecked(true); etCode.setVisibility(View.GONE); }
-                  rgSync.setOnCheckedChangeListener((g, id) -> etCode.setVisibility(id == rbCustC.getId() ? View.VISIBLE : View.GONE));
-
-                  TextView lblMode = new TextView(this);
-                  lblMode.setText("Run Mode:");
-                  lblMode.setTextColor(Color.parseColor("#CBD5E1"));
-                  lblMode.setTextSize(11.5f);
-                  lblMode.setTypeface(null, Typeface.BOLD);
-                  lblMode.setPadding(0, dp(6), 0, 0);
-                  root.addView(lblMode);
-
-                  RadioGroup rgMode = new RadioGroup(this);
-                  rgMode.setOrientation(RadioGroup.HORIZONTAL);
-                  RadioButton rbAll = new RadioButton(this); rbAll.setText("All-Time"); rbAll.setTextColor(Color.WHITE); rbAll.setTextSize(11.5f);
-                  RadioButton rbOne = new RadioButton(this); rbOne.setText("One-Time (Auto-IG)"); rbOne.setTextColor(Color.WHITE); rbOne.setTextSize(11.5f);
-                  rgMode.addView(rbAll); rgMode.addView(rbOne);
-                  if (MODE_ONE.equals(runMode)) rbOne.setChecked(true); else rbAll.setChecked(true);
-                  root.addView(rgMode);
-
-                  CheckBox cbSaver = new CheckBox(this);
-                  cbSaver.setText("Data Saver (Block Ads, Trackers & Video)");
-                  cbSaver.setTextColor(Color.parseColor("#69F0AE"));
-                  cbSaver.setTextSize(11.5f);
-                  cbSaver.setChecked(dataSaver);
-                  root.addView(cbSaver);
-
-                  TextView lblProto = new TextView(this);
-                  lblProto.setText("Protocol:");
-                  lblProto.setTextColor(Color.parseColor("#CBD5E1"));
-                  lblProto.setTextSize(11.5f);
-                  lblProto.setTypeface(null, Typeface.BOLD);
-                  root.addView(lblProto);
-
-                  RadioGroup rgProto = new RadioGroup(this);
-                  rgProto.setOrientation(RadioGroup.HORIZONTAL);
-                  RadioButton rbPA = new RadioButton(this); rbPA.setText("Auto"); rbPA.setTextColor(Color.WHITE); rbPA.setTextSize(11f);
-                  RadioButton rbPS = new RadioButton(this); rbPS.setText("SOCKS5"); rbPS.setTextColor(Color.WHITE); rbPS.setTextSize(11f);
-                  RadioButton rbPH = new RadioButton(this); rbPH.setText("HTTP"); rbPH.setTextColor(Color.WHITE); rbPH.setTextSize(11f);
-                  rgProto.addView(rbPA); rgProto.addView(rbPS); rgProto.addView(rbPH);
-                  if (proto == LocalProxyBridge.Protocol.SOCKS5) rbPS.setChecked(true);
-                  else if (proto == LocalProxyBridge.Protocol.HTTP) rbPH.setChecked(true);
-                  else rbPA.setChecked(true);
-                  root.addView(rgProto);
-
-                  AlertDialog dlg = new AlertDialog.Builder(this).setView(root).create();
-                  if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-
-                  Runnable saveOpts = () -> {
-                      proto = rbPS.isChecked() ? LocalProxyBridge.Protocol.SOCKS5 : (rbPH.isChecked() ? LocalProxyBridge.Protocol.HTTP : LocalProxyBridge.Protocol.AUTO);
-                      runMode = rbOne.isChecked() ? MODE_ONE : MODE_ALL;
-                      syncMode = rbCustC.isChecked() ? SYNC_CUSTOM : SYNC_AUTO;
-                      dataSaver = cbSaver.isChecked();
-                      prefs.edit().putString(K_PROTO, proto.name()).putString(K_MODE, runMode).putString(K_SYNC, syncMode).putBoolean(K_SAVER, dataSaver).apply();
-                      if (SYNC_CUSTOM.equals(syncMode)) {
-                          String c = etCode.getText().toString().trim().toUpperCase(Locale.US);
-                          if (!c.isEmpty()) { applyCode(c, true); syncSpinner(c); }
-                      }
-                  };
-
-                  btnPaste.setOnClickListener(v -> {
-                      String clip = readClip();
-                      if (clip.isEmpty()) { Toast.makeText(this, "Clipboard empty!", Toast.LENGTH_SHORT).show(); return; }
-                      String line = clip.trim().split("\\r?\\n")[0].trim();
-                      etProxy.setText(line);
-                      saveOpts.run();
-                      styleToggleBtn(btnToggle, true);
-                      dlg.dismiss();
-                      startProxy(line, proto, true, () -> {
-                          if (MODE_ONE.equals(runMode)) loadUrl(igUrl()); else reloadCurOrIg();
-                      });
-                  });
-
-                  btnToggle.setOnClickListener(v -> {
-                      if (proxyOn) {
-                          saveOpts.run();
-                          styleToggleBtn(btnToggle, false);
-                          dlg.dismiss();
-                          stopProxy(() -> reloadCurOrIg());
-                      } else {
-                          String raw = etProxy.getText().toString().trim();
-                          if (raw.isEmpty()) {
-                              String clip = readClip();
-                              if (!clip.isEmpty()) { raw = clip.trim().split("\\r?\\n")[0].trim(); etProxy.setText(raw); }
-                          }
-                          if (raw.isEmpty()) { Toast.makeText(this, "Paste or enter proxy first!", Toast.LENGTH_SHORT).show(); return; }
-                          saveOpts.run();
-                          styleToggleBtn(btnToggle, true);
-                          dlg.dismiss();
-                          startProxy(raw, proto, true, () -> {
-                              if (MODE_ONE.equals(runMode)) loadUrl(igUrl()); else reloadCurOrIg();
-                          });
-                      }
-                  });
-
-                  dlg.show();
-              }
-
-              private String extractRegionFromProxy(String raw) {
-                  if (raw == null) return "";
-                  Matcher m = Pattern.compile("(?:region|country|cc|loc)[-_]([A-Za-z]{2})(?:[^A-Za-z]|$)", Pattern.CASE_INSENSITIVE).matcher(raw);
-                  return m.find() && m.group(1) != null ? m.group(1).toUpperCase(Locale.US) : "";
-              }
-
-              private void startProxy(String raw, LocalProxyBridge.Protocol pr, boolean verify, @Nullable Runnable onReady) {
-                  LocalProxyBridge.UpstreamConfig cfg = LocalProxyBridge.UpstreamConfig.parse(raw, pr);
-                  if (cfg == null) {
-                      Toast.makeText(this, "Invalid proxy format!", Toast.LENGTH_SHORT).show();
-                      if (onReady != null) onReady.run();
-                      return;
-                  }
-                  oneTimeAutoStopScheduled = false;
-                  if (SYNC_AUTO.equals(syncMode)) {
-                      String hintCode = extractRegionFromProxy(raw);
-                      if (!hintCode.isEmpty()) { applyCode(hintCode, true); syncSpinner(hintCode); }
-                  }
-                  String trimmed = raw.trim();
-                  prefs.edit().putString(K_LAST_PROXY, trimmed).putString("proxy_" + curCode, trimmed).putBoolean(K_ACTIVE, true).apply();
-
-                  proxyQueue.execute(() -> {
-                      try {
-                          int port = bridge.startBridge();
-                          bridge.setUpstream(cfg);
-                          CountDownLatch latch = new CountDownLatch(1);
-                          if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-                              ProxyController.getInstance().setProxyOverride(
-                                      new ProxyConfig.Builder().addProxyRule("http://127.0.0.1:" + port).build(),
-                                      Runnable::run, latch::countDown);
-                              latch.await(3, TimeUnit.SECONDS);
-                          }
-                          proxyOn = true;
-                          exitIp = "Checking...";
-                          runOnUiThread(() -> { updateStatus(); if (onReady != null) onReady.run(); });
-                          if (verify || SYNC_AUTO.equals(syncMode)) verifyIpAndSync();
-                      } catch (Exception e) {
-                          runOnUiThread(() -> { Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show(); if (onReady != null) onReady.run(); });
-                      }
-                  });
-              }
-
-              private void stopProxy(@Nullable Runnable onDone) {
-                  proxyOn = false;
-                  oneTimeAutoStopScheduled = false;
-                  exitIp = "";
-                  prefs.edit().putBoolean(K_ACTIVE, false).apply();
-                  bridge.setUpstream(null);
-                  clearSysProxy(onDone);
-              }
-
-              private void clearSysProxy(@Nullable Runnable onDone) {
-                  proxyQueue.execute(() -> {
-                      try {
-                          CountDownLatch latch = new CountDownLatch(1);
-                          if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-                              ProxyController.getInstance().clearProxyOverride(Runnable::run, latch::countDown);
-                              latch.await(3, TimeUnit.SECONDS);
-                          }
-                      } catch (Exception ignored) {}
-                      runOnUiThread(() -> { updateStatus(); if (onDone != null) onDone.run(); });
-                  });
-              }
-
-              private void verifyIpAndSync() {
-                  ipExec.execute(() -> {
-                      int port = bridge.getLocalPort();
-                      if (port <= 0 || !proxyOn) return;
-                      Proxy jp = new Proxy(Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", port));
-                      String ip = "", cc = "", tz = "";
-                      try {
-                          HttpURLConnection c = (HttpURLConnection) new URL("http://ip-api.com/json/?fields=status,countryCode,timezone,query").openConnection(jp);
-                          c.setConnectTimeout(10000); c.setReadTimeout(10000);
-                          if (c.getResponseCode() == 200) {
-                              JSONObject j = new JSONObject(readAll(c.getInputStream()));
-                              if ("success".equals(j.optString("status"))) { ip = j.optString("query"); cc = j.optString("countryCode"); tz = j.optString("timezone"); }
-                          }
-                          c.disconnect();
-                      } catch (Exception ignored) {}
-                      if (ip.isEmpty()) {
-                          try {
-                              HttpURLConnection c = (HttpURLConnection) new URL("https://ipwho.is/").openConnection(jp);
-                              c.setConnectTimeout(10000); c.setReadTimeout(10000);
-                              if (c.getResponseCode() == 200) {
-                                  JSONObject j = new JSONObject(readAll(c.getInputStream()));
-                                  if (j.optBoolean("success")) {
-                                      ip = j.optString("ip"); cc = j.optString("country_code");
-                                      JSONObject t = j.optJSONObject("timezone"); if (t != null) tz = t.optString("id");
-                                  }
-                              }
-                              c.disconnect();
-                          } catch (Exception ignored) {}
-                      }
-                      final String fIp = ip, fCc = cc.toUpperCase(Locale.US), fTz = tz;
-                      runOnUiThread(() -> {
-                          if (isFinishing() || isDestroyed() || !proxyOn) return;
-                          if (fIp.isEmpty()) {
-                              exitIp = "Failed/Blocked";
-                              updateStatus();
-                              Toast.makeText(this, "Proxy blocked/unreachable! Direct IP protected.", Toast.LENGTH_SHORT).show();
-                              return;
-                          }
-                          exitIp = fIp;
-                          if (SYNC_AUTO.equals(syncMode) && !fCc.isEmpty()) {
-                              CountryProfile p = CMAP.get(fCc);
-                              if (p != null) { applyProf(p, false); if (!fTz.isEmpty()) curTz = fTz; }
-                              else {
-                                  curCode = fCc; curCountry = fCc;
-                                  if (!fTz.isEmpty()) curTz = fTz;
-                                  curAccept = "en-US,en;q=0.9"; curPrimary = "en-US"; curIg = "en";
-                              }
-                              regDocScript();
-                              syncSpinner(fCc);
-                              injectJs(webView);
-                          }
-                          updateStatus();
-                          Toast.makeText(this, "Connected: " + fIp + " (" + curCode + ")", Toast.LENGTH_SHORT).show();
-                      });
-                  });
-              }
-
-              private String readAll(InputStream is) throws IOException {
-                  BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
-                  StringBuilder sb = new StringBuilder();
-                  String l;
-                  while ((l = br.readLine()) != null) sb.append(l);
-                  br.close();
-                  return sb.toString();
-              }
-
-              private void syncSpinner(String cc) {
-                  int idx = 7;
-                  if ("IT".equals(cc)) idx = 0; else if ("US".equals(cc)) idx = 1;
-                  else if ("GB".equals(cc) || "UK".equals(cc)) idx = 2; else if ("DE".equals(cc)) idx = 3;
-                  else if ("FR".equals(cc)) idx = 4; else if ("ES".equals(cc)) idx = 5; else if ("CA".equals(cc)) idx = 6;
-                  if (spinner.getSelectedItemPosition() != idx) { skipSpin = true; spinner.setSelection(idx, false); }
-              }
-
-              private void openIg() {
-                  String saved = getSavedProxy();
-                  if (MODE_ONE.equals(runMode) && !proxyOn && !saved.isEmpty()) {
-                      startProxy(saved, proto, true, () -> loadUrl(igUrl()));
-                  } else loadUrl(igUrl());
-              }
-
-              private String igUrl() { return IG_LOGIN + "?hl=" + curIg; }
-
-              private String getSavedProxy() {
-                  String c = prefs.getString("proxy_" + curCode, "");
-                  return !c.isEmpty() ? c : prefs.getString(K_LAST_PROXY, "");
-              }
-
-              private String readClip() {
-                  ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                  if (cm == null || !cm.hasPrimaryClip()) return "";
-                  ClipData d = cm.getPrimaryClip();
-                  if (d == null || d.getItemCount() == 0) return "";
-                  CharSequence t = d.getItemAt(0).coerceToText(this);
-                  return t != null ? t.toString() : "";
-              }
-
-              private void copyCookies() {
-                  CookieManager cm = CookieManager.getInstance();
-                  cm.flush();
-                  String c = cm.getCookie("https://www.instagram.com");
-                  if (c == null || c.trim().isEmpty()) c = cm.getCookie("https://instagram.com");
-                  if (c == null || c.trim().isEmpty()) { Toast.makeText(this, "No Instagram cookies found", Toast.LENGTH_SHORT).show(); return; }
-                  ClipboardManager cb = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                  if (cb != null) { cb.setPrimaryClip(ClipData.newPlainText("Instagram Cookies", c)); Toast.makeText(this, "Instagram cookies copied!", Toast.LENGTH_SHORT).show(); }
-              }
-
-              private void wipeAll() {
-                  blockedCount = 0;
-                  oneTimeAutoStopScheduled = false;
-                  try {
-                      webView.stopLoading();
-                      webView.evaluateJavascript("try{if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister();});});}}catch(e){}", null);
-                      webView.clearCache(true); webView.clearHistory(); webView.clearFormData(); webView.clearSslPreferences();
-                      WebStorage.getInstance().deleteAllData();
-                  } catch (Throwable ignored) {}
-                  CookieManager cm = CookieManager.getInstance();
-                  cm.removeAllCookies(v -> runOnUiThread(() -> {
-                      if (isFinishing() || isDestroyed()) return;
-                      cm.flush();
-                      randomizeFp();
-                      webView.getSettings().setUserAgentString(ua);
-                      regDocScript();
-                      if (MODE_ONE.equals(runMode)) {
-                          prefs.edit().remove(K_LAST_PROXY).remove("proxy_" + curCode).apply();
-                          stopProxy(() -> { loadUrl(igUrl()); Toast.makeText(this, "Wiped & 1-Time Proxy Cleared", Toast.LENGTH_SHORT).show(); });
-                      } else {
-                          updateStatus(); loadUrl(igUrl());
-                          Toast.makeText(this, "Wiped & Fingerprint randomized", Toast.LENGTH_SHORT).show();
-                      }
-                  }));
-              }
-
-              private void randomizeFp() {
-                  String nxt = MODELS[random.nextInt(MODELS.length)];
-                  if (MODELS.length > 1 && nxt.equals(model)) nxt = MODELS[(random.nextInt(MODELS.length - 1) + 1) % MODELS.length];
-                  model = nxt;
-                  ua = "Mozilla/5.0 (Linux; Android 14; " + model + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Mobile Safari/537.36";
-                  nr = random.nextBoolean() ? 1 : -1;
-                  ng = random.nextBoolean() ? 1 : -1;
-                  nb = random.nextBoolean() ? 1 : -1;
-              }
-
-              private void loadUrl(String u) {
-                  if (webView == null || isFinishing() || isDestroyed()) return;
-                  Map<String, String> h = new HashMap<>();
-                  h.put("Accept-Language", curAccept);
-                  webView.loadUrl(u, h);
-              }
-
-              private void reloadCurOrIg() {
-                  if (webView == null) return;
-                  String c = webView.getUrl();
-                  loadUrl((c == null || c.isEmpty() || c.contains("instagram.com")) ? igUrl() : c);
-              }
-
-              private void updateStatus() {
-                  if (txtStatus == null) return;
-                  String m = MODE_ONE.equals(runMode) ? "1-Time" : "All-Time";
-                  String sav = dataSaver ? " | Saver:" + blockedCount : "";
-                  if (proxyOn) {
-                      String ip = exitIp.isEmpty() ? "Connected" : exitIp;
-                      txtStatus.setTextColor("Failed/Blocked".equals(exitIp) ? Color.parseColor("#FF5252") : Color.parseColor("#00E676"));
-                      txtStatus.setText(curCode + "(" + curIg + ") | " + curTz + " | " + m + ": " + ip + sav);
-                      if (btnProxyTop != null) btnProxyTop.setBackgroundResource(R.drawable.bg_btn_proxy_on);
-                  } else {
-                      txtStatus.setTextColor(Color.parseColor("#FFD54F"));
-                      txtStatus.setText(curCode + "(" + curIg + ") | " + curTz + " | Direct[" + m + "]" + sav);
-                      if (btnProxyTop != null) btnProxyTop.setBackgroundResource(R.drawable.bg_btn_dark);
-                  }
-              }
-
-              private String buildSpoofJs() {
-                  int offFb = -(TimeZone.getTimeZone(curTz).getOffset(System.currentTimeMillis()) / 60000);
-                  String tz = curTz.replace("'", ""), lg = curPrimary.replace("'", ""), sl = curIg.replace("'", "");
-                  String mj = chromeMajor.replace("'", ""), fl = chromeFull.replace("'", ""), md = model.replace("'", "");
-
-                  return "(function(){"
-                          + "try{Object.defineProperty(Navigator.prototype,'webdriver',{get:function(){return false;},configurable:true});}catch(e){}"
-                          + "try{Object.defineProperty(navigator,'webdriver',{get:function(){return false;},configurable:true});}catch(e){}"
-                          + "try{Object.defineProperty(Navigator.prototype,'platform',{get:function(){return 'Linux armv8l';},configurable:true});}catch(e){}"
-                          + "try{Object.defineProperty(Navigator.prototype,'maxTouchPoints',{get:function(){return 5;},configurable:true});}catch(e){}"
-                          + "try{Object.defineProperty(Navigator.prototype,'hardwareConcurrency',{get:function(){return 8;},configurable:true});}catch(e){}"
-                          + "try{Object.defineProperty(Navigator.prototype,'deviceMemory',{get:function(){return 8;},configurable:true});}catch(e){}"
-                          + "try{if(!window.chrome){Object.defineProperty(window,'chrome',{value:{runtime:{},app:{isInstalled:false},csi:function(){},loadTimes:function(){}},writable:true,configurable:true});}}catch(e){}"
-                          + "try{var uad={brands:[{brand:'Chromium',version:'"+mj+"'},{brand:'Google Chrome',version:'"+mj+"'},{brand:'Not_A Brand',version:'24'}],mobile:true,platform:'Android',getHighEntropyValues:function(){return Promise.resolve({architecture:'',bitness:'',brands:this.brands,fullVersionList:[{brand:'Chromium',version:'"+fl+"'},{brand:'Google Chrome',version:'"+fl+"'}],mobile:true,model:'"+md+"',platform:'Android',platformVersion:'14.0.0',uaFullVersion:'"+fl+"'});},toJSON:function(){return{brands:this.brands,mobile:true,platform:'Android'};}};Object.defineProperty(Navigator.prototype,'userAgentData',{get:function(){return uad;},configurable:true});}catch(e){}"
-                          + "try{var cn={effectiveType:'4g',rtt:50,downlink:10,saveData:false,onchange:null,addEventListener:function(){},removeEventListener:function(){}};Object.defineProperty(Navigator.prototype,'connection',{get:function(){return cn;},configurable:true});Object.defineProperty(navigator,'connection',{get:function(){return cn;},configurable:true});}catch(e){}"
-                          + "try{Object.defineProperty(Navigator.prototype,'language',{get:function(){return '"+lg+"';},configurable:true});Object.defineProperty(Navigator.prototype,'languages',{get:function(){return['"+lg+"','"+sl+"'];},configurable:true});}catch(e){}"
-                          + "try{if(document&&document.documentElement)document.documentElement.lang='"+sl+"';}catch(e){}"
-                          + "try{window.__mtz='"+tz+"';window.__mlg='"+lg+"';window.__mfb="+offFb+";if(!window.__mtp){window.__mtp=true;var OD=Intl.DateTimeFormat,OR=OD.prototype.resolvedOptions;Intl.DateTimeFormat=function(l,o){var op=o?Object.assign({},o):{};if(!op.timeZone)op.timeZone=window.__mtz;try{return new OD(l||window.__mlg,op);}catch(er){return new OD(l,o);}};Intl.DateTimeFormat.prototype=OD.prototype;Intl.DateTimeFormat.supportedLocalesOf=OD.supportedLocalesOf;Intl.DateTimeFormat.prototype.resolvedOptions=function(){var r=OR.apply(this,arguments);r.timeZone=window.__mtz;return r;};Date.prototype.getTimezoneOffset=function(){try{var p=new OD('en-US',{timeZone:window.__mtz,timeZoneName:'shortOffset'}).formatToParts(this);for(var i=0;i<p.length;i++){if(p[i].type==='timeZoneName'){var v=p[i].value;if(v==='GMT'||v==='UTC')return 0;var m=v.match(/GMT([+-])(\\d+)(?::(\\d+))?/);if(m){var mn=parseInt(m[2],10)*60+(m[3]?parseInt(m[3],10):0);return m[1]==='+'?-mn:mn;}}}}catch(e){}return window.__mfb;};}}catch(e){}"
-                          + "try{window.__mn=["+nr+","+ng+","+nb+"];if(!window.__mcp){window.__mcp=true;var oD=HTMLCanvasElement.prototype.toDataURL,oB=HTMLCanvasElement.prototype.toBlob,oG=CanvasRenderingContext2D.prototype.getImageData;function an(c){try{var w=c.width,h=c.height;if(w<=0||h<=0||w*h>4000000)return c;var t=document.createElement('canvas');t.width=w;t.height=h;var x=t.getContext('2d');x.drawImage(c,0,0);var im=oG.call(x,0,0,w,h),d=im.data,n=window.__mn;for(var i=0;i<d.length;i+=16){if(d[i+3]>0){d[i]=Math.max(0,Math.min(255,d[i]+n[0]));d[i+1]=Math.max(0,Math.min(255,d[i+1]+n[1]));d[i+2]=Math.max(0,Math.min(255,d[i+2]+n[2]));}}x.putImageData(im,0,0);return t;}catch(e){return c;}}HTMLCanvasElement.prototype.toDataURL=function(){return oD.apply(an(this),arguments);};HTMLCanvasElement.prototype.toBlob=function(){return oB.apply(an(this),arguments);};CanvasRenderingContext2D.prototype.getImageData=function(){var im=oG.apply(this,arguments);try{var d=im.data,n=window.__mn;for(var i=0;i<d.length;i+=16){if(d[i+3]>0){d[i]=Math.max(0,Math.min(255,d[i]+n[0]));d[i+1]=Math.max(0,Math.min(255,d[i+1]+n[1]));d[i+2]=Math.max(0,Math.min(255,d[i+2]+n[2]));}}}catch(e){}return im;};}}catch(e){}"
-                          + "try{var rp=['RTCPeerConnection','webkitRTCPeerConnection','mozRTCPeerConnection','RTCDataChannel','RTCSessionDescription','RTCIceCandidate'];for(var i=0;i<rp.length;i++){try{Object.defineProperty(window,rp[i],{get:function(){return undefined;},set:function(){},configurable:false});}catch(e1){try{window[rp[i]]=undefined;}catch(e2){}}}}catch(e){}"
-                          + "})();";
-              }
-
-              private void regDocScript() {
-                  if (webView == null) return;
-                  if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-                      try {
-                          if (docStartHandler != null) { docStartHandler.remove(); docStartHandler = null; }
-                          docStartHandler = WebViewCompat.addDocumentStartJavaScript(webView, buildSpoofJs(), Collections.singleton("*"));
-                      } catch (Throwable ignored) {}
-                  }
-              }
-
-              private void injectJs(WebView v) { if (v != null) try { v.evaluateJavascript(buildSpoofJs(), null); } catch (Throwable ignored) {} }
-              private int dp(int val) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, val, getResources().getDisplayMetrics()); }
-
-              @Override protected void onPause() {
-                  super.onPause();
-                  if (webView != null) { webView.onPause(); webView.pauseTimers(); }
-              }
-
-              @Override protected void onResume() {
-                  super.onResume();
-                  if (webView != null) { webView.onResume(); webView.resumeTimers(); }
-              }
-
-              @SuppressWarnings("deprecation") @Override public void onBackPressed() {
-                  if (webView != null && webView.canGoBack()) webView.goBack(); else super.onBackPressed();
-              }
-
-              @Override protected void onDestroy() {
-                  super.onDestroy();
-                  mainHandler.removeCallbacksAndMessages(null);
-                  bridge.stopBridge(); proxyQueue.shutdownNow(); ipExec.shutdownNow();
-              }
+            }
+            private void injectJs(WebView v) { if (v != null) try { v.evaluateJavascript(buildSpoofJs(), null); } catch (Throwable ignored) {} }
+            private int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
+            @Override protected void onPause() { super.onPause(); if (webView != null) { webView.onPause(); webView.pauseTimers(); } }
+            @Override protected void onResume() { super.onResume(); if (webView != null) { webView.onResume(); webView.resumeTimers(); } }
+            @SuppressWarnings("deprecation") @Override public void onBackPressed() { if (webView != null && webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
+            @Override protected void onDestroy() { super.onDestroy(); handler.removeCallbacksAndMessages(null); bridge.stopBridge(); pQueue.shutdownNow(); ipExec.shutdownNow(); }
           }
           EOF
 
@@ -1549,20 +904,15 @@ jobs:
         run: |
           python3 - << 'EOF'
           import os, re, glob
-
           gp = "gradle.properties"
-          lines = open(gp, encoding="utf-8").read().splitlines() if os.path.exists(gp) else []
-          lines = [l for l in lines if not l.strip().startswith(("android.useAndroidX", "android.enableJetifier"))]
-          lines += ["android.useAndroidX=true", "android.enableJetifier=true"]
-          open(gp, "w", encoding="utf-8").write("\n".join(lines) + "\n")
-
+          ls = [l for l in (open(gp, encoding="utf-8").read().splitlines() if os.path.exists(gp) else []) if not l.strip().startswith(("android.useAndroidX", "android.enableJetifier"))]
+          open(gp, "w", encoding="utf-8").write("\n".join(ls + ["android.useAndroidX=true", "android.enableJetifier=true"]) + "\n")
           for rf in ["build.gradle", "settings.gradle"]:
               if os.path.exists(rf):
                   c = open(rf, encoding="utf-8").read()
                   c = re.sub(r"(com\.android\.tools\.build:gradle:)[^\s'\"]+", r"\g<1>8.7.3", c)
                   c = re.sub(r"(id\s*['\"]com\.android\.(?:application|library)['\"]\s+version\s+['\"])[^'\"]+(['\"])", r"\g<1>8.7.3\g<2>", c)
                   open(rf, "w", encoding="utf-8").write(c)
-
           ag = "app/build.gradle"
           if os.path.exists(ag):
               c = open(ag, encoding="utf-8").read()
@@ -1572,22 +922,24 @@ jobs:
               if "androidx.webkit:webkit" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.webkit:webkit:1.12.1'", c, count=1)
               if "androidx.appcompat:appcompat" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.appcompat:appcompat:1.7.0'", c, count=1)
               open(ag, "w", encoding="utf-8").write(c)
-
-          strings_p = "app/src/main/res/values/strings.xml"
-          if os.path.exists(strings_p):
-              sc = open(strings_p, encoding="utf-8").read()
-              sc = re.sub(r'(<string name="app_name">)[^<]*(</string>)', r'\1Phantom Browse\2', sc)
-              open(strings_p, "w", encoding="utf-8").write(sc)
-
+          sp = "app/src/main/res/values/strings.xml"
+          if os.path.exists(sp): open(sp, "w", encoding="utf-8").write(re.sub(r'(<string name="app_name">)[^<]*(</string>)', r'\1Phantom Browse\2', open(sp, encoding="utf-8").read()))
+          for tf in glob.glob("app/src/main/res/values*/themes.xml") + glob.glob("app/src/main/res/values*/styles.xml"):
+              tc = open(tf, encoding="utf-8").read()
+              if "android:windowBackground" not in tc and "</style>" in tc: open(tf, "w", encoding="utf-8").write(tc.replace("</style>", '    <item name="android:windowBackground">@color/phantom_bg</item>\n    </style>', 1))
+          cp = "app/src/main/res/values/colors.xml"
+          if os.path.exists(cp):
+              cc = open(cp, encoding="utf-8").read()
+              if "phantom_bg" not in cc and "</resources>" in cc: open(cp, "w", encoding="utf-8").write(cc.replace("</resources>", '    <color name="phantom_bg">#090B10</color>\n</resources>'))
+          else:
+              os.makedirs("app/src/main/res/values", exist_ok=True); open(cp, "w", encoding="utf-8").write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="phantom_bg">#090B10</color></resources>\n')
           mf = "app/src/main/AndroidManifest.xml"
           if os.path.exists(mf):
-              m = open(mf, encoding="utf-8").read()
-              m = re.sub(r'\s+package="[^"]*"', "", m)
+              m = re.sub(r'\s+package="[^"]*"', "", open(mf, encoding="utf-8").read())
               if "android.permission.INTERNET" not in m: m = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.INTERNET" />', m, count=1)
               if "usesCleartextTraffic" not in m: m = re.sub(r"(<application\b)", r'\1 android:usesCleartextTraffic="true"', m, count=1)
-              m = re.sub(r'android:label="[^"]*"', 'android:label="Phantom Browse"', m)
-              m = re.sub(r'android:icon="[^"]*"', 'android:icon="@mipmap/ic_launcher"', m)
-              m = re.sub(r'android:roundIcon="[^"]*"', 'android:roundIcon="@mipmap/ic_launcher_round"', m)
+              for attr, val in [("label", "Phantom Browse"), ("icon", "@mipmap/ic_launcher"), ("roundIcon", "@mipmap/ic_launcher_round")]:
+                  m = re.sub(rf'android:{attr}="[^"]*"', f'android:{attr}="{val}"', m) if re.search(rf'android:{attr}="[^"]*"', m) else re.sub(r"(<application\b)", rf'\1 android:{attr}="{val}"', m, count=1)
               open(mf, "w", encoding="utf-8").write(m)
           EOF
 
