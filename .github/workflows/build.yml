@@ -819,18 +819,18 @@ jobs:
               if (planMb < 0f) {
                 mbBox.setBackground(pill(Color.parseColor("#0F2419"), 10, Color.parseColor("#00E676")));
                 tvMb.setTextColor(Color.parseColor("#69F0AE"));
-                tvMb.setText("Used: " + fmtBytes(b));
+                tvMb.setText("Unlimited");
                 return;
               }
               double leftMb = Math.max(0.0, planMb - (b / 1048576.0));
               if (leftMb <= 0.001) {
                 mbBox.setBackground(pill(Color.parseColor("#3B1217"), 10, Color.parseColor("#FF5252")));
                 tvMb.setTextColor(Color.parseColor("#FF8A80"));
-                tvMb.setText("0.00 MB!");
+                tvMb.setText("0 MB Left!");
               } else {
                 mbBox.setBackground(pill(Color.parseColor("#0F2419"), 10, Color.parseColor("#00E676")));
                 tvMb.setTextColor(Color.parseColor("#69F0AE"));
-                tvMb.setText(leftMb >= 1.0 ? String.format(Locale.US, "%.2f MB", leftMb) : String.format(Locale.US, "%.0f KB", leftMb * 1024.0));
+                tvMb.setText(leftMb >= 1.0 ? String.format(Locale.US, "%.2f MB Left", leftMb) : String.format(Locale.US, "%.0f KB Left", leftMb * 1024.0));
               }
             }
 
