@@ -41,152 +41,180 @@ jobs:
               ihdr = struct.pack("!IIBBBBB", S, S, 8, 6, 0, 0, 0)
               os.makedirs(os.path.dirname(path), exist_ok=True)
               open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + ck(b"IHDR", ihdr) + ck(b"IDAT", zlib.compress(b"".join(rows), 9)) + ck(b"IEND", b""))
-          # ================= 5 PREMIUM ATTITUDE TRACKS =================
-          random.seed(11)
+          # ================= 5 PHONK ATTITUDE TRACKS (5.0s EACH) =================
+          random.seed(21)
           def new_buf(dur): return [0.0] * int(SR * dur)
           def add(buf, t0, length, fn):
               s0 = int(t0 * SR); n = int(length * SR); N = len(buf)
               for i in range(n):
                   j = s0 + i
                   if 0 <= j < N: buf[j] += fn(i / SR, length)
-          def finish(buf, fade=0.35, gain=0.92):
+          def add_echo(buf, delay_s=0.14, decay=0.38, taps=2):
+              d = int(delay_s * SR); N = len(buf)
+              for tap in range(1, taps + 1):
+                  g = decay ** tap
+                  off = d * tap
+                  for i in range(N - 1, off - 1, -1):
+                      buf[i] += buf[i - off] * g
+          def finish(buf, fade=0.22, gain=0.95, drive=1.85):
               peak = max(1e-6, max(abs(x) for x in buf)); N = len(buf); f = int(fade * SR); out = []
+              norm_d = math.tanh(drive)
               for i, x in enumerate(buf):
-                  v = math.tanh(1.25 * (x / peak * gain)) / math.tanh(1.25)
+                  v = math.tanh(drive * (x / peak * gain)) / norm_d
+                  if i < int(0.01 * SR): v *= i / max(1, int(0.01 * SR))
                   if i > N - f: v *= (N - i) / f
                   out.append(int(max(-1, min(1, v)) * 32767))
               return out
           def noise(): return random.random() * 2 - 1
           def sine(f, t): return math.sin(2 * math.pi * f * t)
+          def sq(f, t): return 1.0 if math.sin(2 * math.pi * f * t) >= 0 else -1.0
           def gph(t, f0, f1, k=26.0): return 2 * math.pi * (f1 * t + (f0 - f1) * (1 - math.exp(-t * k)) / k)
-          def sub(t, f0, f1, dec=4.2, sat=1.7):
-              ph = gph(t, f0, f1)
-              return min(1.0, t / 0.006) * math.exp(-t * dec) * math.tanh(sat * (math.sin(ph) + 0.35 * math.sin(2 * ph)))
-          def kick(t, f0=150, f1=45, dec=6.5):
-              return 0.95 * math.exp(-t * dec) * math.sin(gph(t, f0, f1, 22))
+          def phonk_808(t, f0, f1, dec=3.2, sat=3.1):
+              ph = gph(t, f0, f1, 20.0)
+              body = math.sin(ph) + 0.42 * math.sin(2 * ph) + 0.16 * math.sin(3 * ph)
+              return min(1.0, t / 0.004) * math.exp(-t * dec) * math.tanh(sat * body)
+          def kick(t, f0=175, f1=44, dec=8.5, amp=1.05):
+              click = 0.25 * math.exp(-t * 95) * noise()
+              return amp * (math.exp(-t * dec) * math.tanh(1.6 * math.sin(gph(t, f0, f1, 32.0))) + click)
           HP = [0.0]
-          def hat(t, dec=75, amp=0.16):
+          def hat(t, dec=85, amp=0.17):
               n = noise(); v = n - HP[0]; HP[0] = n
-              return amp * math.exp(-t * dec) * v * 3
-          def snare(t, dec=14, tone=190, amp=0.45):
+              return amp * math.exp(-t * dec) * v * 3.0
+          def open_hat(t, dec=14, amp=0.16):
+              n = noise(); v = n - HP[0]; HP[0] = n
+              return amp * math.exp(-t * dec) * v * 2.5
+          def snare(t, dec=17, tone=205, amp=0.50):
               e = math.exp(-t * dec)
-              return amp * (0.35 * e * sine(tone, t) + 0.55 * e * noise())
-          def clap(t, amp=0.32):
+              return amp * (0.42 * e * math.tanh(1.8 * sine(tone, t)) + 0.65 * e * noise())
+          def clap(t, amp=0.38):
               s = 0.0
-              for d in (0.0, 0.011, 0.023):
-                  if t >= d: s += math.exp(-(t - d) * 55) * noise()
-              return amp * s + 0.10 * math.exp(-t * 18) * noise()
-          def bell(t, f, dec=5.5, amp=0.20):
-              e = math.exp(-t * dec)
-              return amp * e * (sine(f, t) + 0.45 * sine(f * 2.01, t) * math.exp(-t * 4) + 0.22 * sine(f * 3.02, t) * math.exp(-t * 7))
-          def saw(t, f, det=0.006, amp=0.12):
-              v = 0.0
-              for m in (1.0, 1.0 + det, 1.0 - det):
-                  x = f * m * t; v += 2 * (x - math.floor(x + 0.5))
-              return amp * v / 3
-          def padv(t, f, att=0.9, rel=3.2, amp=0.05):
-              e = min(1.0, t / att) * math.exp(-max(0.0, t - rel) * 0.9)
-              return amp * e * (sine(f, t) + 0.5 * sine(f * 1.005, t))
-          def impact(t, amp=0.9):
-              return amp * math.exp(-t * 3.2) * math.sin(gph(t, 120, 38, 14)) + 0.25 * math.exp(-t * 9) * noise()
-          def riser(t, L, amp=0.22): return amp * (t / L) ** 2 * noise()
-          def cowbell(t, f=560, dec=12, amp=0.22):
-              e = math.exp(-t * dec)
-              return amp * e * (sine(f, t) + 0.6 * sine(f * 1.5, t))
-          def pianoish(t, f, dec=6, amp=0.22):
-              e = math.exp(-t * dec)
-              return amp * e * (sine(f, t) + 0.35 * sine(2 * f, t) * math.exp(-t * 3) + 0.15 * sine(3 * f, t) * math.exp(-t * 6))
-          # 1) DARK TRAP
+              for d in (0.0, 0.009, 0.019):
+                  if t >= d: s += math.exp(-(t - d) * 60) * noise()
+              return amp * s + 0.14 * math.exp(-t * 20) * noise()
+          def cowbell_808(t, f=540.0, dec=11.0, amp=0.30, sat=2.6):
+              # Classic Memphis TR-808 cowbell ratio (1.0 & 1.488) with gritty tape saturation
+              e = min(1.0, t / 0.0025) * math.exp(-t * dec)
+              tone = 0.58 * sq(f, t) + 0.42 * sq(f * 1.488, t)
+              smooth = 0.55 * sine(f, t) + 0.45 * sine(f * 1.488, t)
+              return amp * e * math.tanh(sat * (0.65 * tone + 0.35 * smooth))
+          def padv(t, f, att=0.6, rel=2.8, amp=0.045):
+              e = min(1.0, t / att) * math.exp(-max(0.0, t - rel) * 1.1)
+              return amp * e * (sine(f, t) + 0.5 * sine(f * 1.006, t))
+          def impact(t, amp=0.95):
+              return amp * math.exp(-t * 4.0) * math.sin(gph(t, 130, 36, 18)) + 0.28 * math.exp(-t * 11) * noise()
+          def riser(t, L, amp=0.22): return amp * (t / L) ** 2.2 * noise()
+          # 1) DRIFT PHONK (140 BPM, 5.0s)
           def track1():
-              dur = 6.0; b = new_buf(dur)
-              add(b, 0, 0.9, lambda t, L: impact(t)); add(b, 0, 0.55, riser)
-              beat = 60 / 140.0; st = 0.55
-              riff = [55, 55, 65.41, 55, 82.41, 55, 73.42, 65.41]; s = 0
-              while st + s * beat * 0.5 < dur - 0.2:
+              dur = 5.0; b = new_buf(dur)
+              add(b, 0.0, 0.55, lambda t, L: impact(t, 0.9))
+              add(b, 0.0, 0.32, lambda t, L: riser(t, L, 0.20))
+              beat = 60.0 / 140.0; st = 0.32
+              mel = [523.25, 622.25, 523.25, 466.16, 523.25, 698.46, 622.25, 466.16]
+              bass = [43.65, 43.65, 51.91, 43.65, 58.27, 43.65, 51.91, 38.89]
+              s = 0
+              while st + s * beat * 0.5 < dur - 0.12:
+                  t0 = st + s * beat * 0.5
+                  add(b, t0, 0.24, lambda t, L, f=mel[s % 8]: cowbell_808(t, f, 12.0, 0.32, 2.8))
+                  if s % 4 in (0, 3): add(b, t0, 0.26, lambda t, L: kick(t, 170, 44, 8.5, 1.0))
+                  if s % 4 == 0:
+                      f = bass[(s // 4) % 8]
+                      add(b, t0, 0.48, lambda t, L, f=f: 0.95 * phonk_808(t, f * 2.1, f, 3.0, 3.2))
+                  if s % 4 == 2: add(b, t0, 0.20, lambda t, L: snare(t, 18, 210, 0.48))
+                  add(b, t0, 0.06, lambda t, L: hat(t, 95, 0.15))
+                  if s % 8 == 7:
+                      for j in range(3): add(b, t0 + j * beat / 6, 0.05, lambda t, L: hat(t, 120, 0.14))
+                  s += 1
+              for f in (174.61, 207.65, 261.63): add(b, 0.3, 4.5, lambda t, L, f=f: padv(t, f, 0.6, 3.0, 0.04))
+              add_echo(b, 0.11, 0.24, 1)
+              return finish(b, 0.22, 0.96, 1.9)
+          # 2) BRAZILIAN PHONK (132 BPM, 5.0s)
+          def track2():
+              dur = 5.0; b = new_buf(dur)
+              add(b, 0.0, 0.45, lambda t, L: impact(t, 0.95))
+              beat = 60.0 / 132.0; st = 0.20
+              mel = [493.88, 493.88, 659.25, 493.88, 587.33, 493.88, 739.99, 659.25]
+              pat_k = (1, 0, 0, 1, 0, 0, 1, 0)
+              s = 0
+              while st + s * beat * 0.25 < dur - 0.12:
+                  t0 = st + s * beat * 0.25
+                  if pat_k[s % 8]:
+                      add(b, t0, 0.28, lambda t, L: kick(t, 190, 46, 8.0, 1.15))
+                      f = 41.20 if (s // 8) % 2 == 0 else 49.00
+                      add(b, t0, 0.30, lambda t, L, f=f: 0.90 * phonk_808(t, f * 2.4, f, 4.4, 3.5))
+                  if s % 2 == 0:
+                      add(b, t0, 0.19, lambda t, L, f=mel[(s // 2) % 8]: cowbell_808(t, f, 14.5, 0.33, 3.1))
+                  if s % 8 == 4: add(b, t0, 0.18, lambda t, L: clap(t, 0.42))
+                  if s % 4 == 2: add(b, t0, 0.06, lambda t, L: hat(t, 100, 0.14))
+                  s += 1
+              return finish(b, 0.20, 0.97, 2.1)
+          # 3) AGGRESSIVE PHONK (150 BPM, 5.0s)
+          def track3():
+              dur = 5.0; b = new_buf(dur)
+              add(b, 0.0, 0.50, lambda t, L: impact(t, 1.0))
+              add(b, 0.0, 0.28, lambda t, L: riser(t, L, 0.22))
+              beat = 60.0 / 150.0; st = 0.28
+              # Phrygian dark riff
+              mel = [587.33, 622.25, 587.33, 523.25, 587.33, 783.99, 698.46, 622.25]
+              bass = [36.71, 36.71, 38.89, 36.71, 49.00, 36.71, 43.65, 38.89]
+              s = 0
+              while st + s * beat * 0.5 < dur - 0.12:
+                  t0 = st + s * beat * 0.5
+                  add(b, t0, 0.20, lambda t, L, f=mel[s % 8]: cowbell_808(t, f, 13.0, 0.34, 3.2))
+                  if s % 2 == 0: add(b, t0, 0.22, lambda t, L: kick(t, 185, 42, 9.0, 1.1))
+                  if s % 4 == 0:
+                      f = bass[(s // 4) % 8]
+                      add(b, t0, 0.42, lambda t, L, f=f: 1.0 * phonk_808(t, f * 2.5, f, 3.3, 3.6))
+                  if s % 4 == 2: add(b, t0, 0.19, lambda t, L: snare(t, 19, 220, 0.52))
+                  for j in range(2):
+                      add(b, t0 + j * beat * 0.25, 0.05, lambda t, L: hat(t, 115, 0.15))
+                  if s % 8 == 6:
+                      for j in range(4): add(b, t0 + j * beat / 8, 0.04, lambda t, L: hat(t, 130, 0.13))
+                  s += 1
+              return finish(b, 0.20, 0.97, 2.2)
+          # 4) SIGMA / SLOWED PHONK (112 BPM, 5.0s)
+          def track4():
+              dur = 5.0; b = new_buf(dur)
+              add(b, 0.0, 0.75, lambda t, L: impact(t, 1.0))
+              add(b, 0.0, 0.40, lambda t, L: riser(t, L, 0.18))
+              beat = 60.0 / 112.0; st = 0.40
+              mel = [392.00, 466.16, 392.00, 349.23, 392.00, 523.25, 466.16, 349.23]
+              bass = [32.70, 32.70, 38.89, 32.70, 43.65, 32.70, 38.89, 29.14]
+              s = 0
+              while st + s * beat * 0.5 < dur - 0.15:
+                  t0 = st + s * beat * 0.5
+                  add(b, t0, 0.36, lambda t, L, f=mel[s % 8]: cowbell_808(t, f, 8.5, 0.30, 2.5))
+                  if s % 4 == 0:
+                      f = bass[(s // 4) % 8]
+                      add(b, t0, 0.72, lambda t, L, f=f: 1.05 * phonk_808(t, f * 2.0, f, 2.2, 3.0))
+                      add(b, t0, 0.34, lambda t, L: kick(t, 145, 38, 6.5, 1.0))
+                  if s % 4 == 2: add(b, t0, 0.28, lambda t, L: snare(t, 13, 175, 0.46))
+                  add(b, t0, 0.08, lambda t, L: hat(t, 75, 0.13))
+                  s += 1
+              for f in (130.81, 155.56, 196.00): add(b, 0.35, 4.4, lambda t, L, f=f: padv(t, f, 0.8, 2.8, 0.055))
+              add_echo(b, 0.18, 0.34, 2)
+              return finish(b, 0.28, 0.95, 1.75)
+          # 5) HOUSE PHONK (128 BPM, 5.0s)
+          def track5():
+              dur = 5.0; b = new_buf(dur)
+              add(b, 0.0, 0.45, lambda t, L: impact(t, 0.85))
+              beat = 60.0 / 128.0; st = 0.22
+              mel = [440.00, 523.25, 659.25, 523.25, 587.33, 523.25, 440.00, 392.00]
+              bass = [55.00, 55.00, 65.41, 49.00, 55.00, 55.00, 73.42, 65.41]
+              s = 0
+              while st + s * beat * 0.5 < dur - 0.12:
                   t0 = st + s * beat * 0.5
                   if s % 2 == 0:
-                      f = riff[(s // 2) % 8]; add(b, t0, 0.5, lambda t, L, f=f: 0.85 * sub(t, f * 1.5, f))
-                  add(b, t0, 0.09, hat)
-                  if s % 8 == 6:
-                      for j in range(3): add(b, t0 + j * beat / 6, 0.06, hat)
-                  if s % 8 in (2, 6): add(b, t0, 0.25, clap)
+                      add(b, t0, 0.26, lambda t, L: kick(t, 172, 46, 8.8, 1.12))
+                      f = bass[(s // 2) % 8]
+                      add(b, t0, 0.38, lambda t, L, f=f: 0.82 * phonk_808(t, f * 1.8, f, 4.0, 2.8))
+                  else:
+                      add(b, t0, 0.16, lambda t, L: open_hat(t, 15, 0.17))
+                  if s % 4 == 2: add(b, t0, 0.20, lambda t, L: clap(t, 0.38))
+                  add(b, t0, 0.22, lambda t, L, f=mel[s % 8]: cowbell_808(t, f, 12.5, 0.31, 2.7))
                   s += 1
-              for (t0, f) in [(0.55,440),(1.15,523.25),(1.75,659.25),(2.35,523.25),(2.95,493.88),(3.55,440),(4.15,392),(4.75,440),(5.35,329.63)]:
-                  add(b, t0, 0.9, lambda t, L, f=f: bell(t, f))
-              for f in (220, 261.63, 329.63): add(b, 0.5, 5.2, lambda t, L, f=f: padv(t, f))
-              return finish(b)
-          # 2) PHONK
-          def track2():
-              dur = 6.0; b = new_buf(dur)
-              add(b, 0, 0.7, lambda t, L: impact(t, 0.8)); add(b, 0, 0.45, riser)
-              beat = 60 / 130.0; st = 0.45
-              mel = [523.25, 622.25, 523.25, 466.16, 523.25, 698.46, 622.25, 523.25]
-              bass = [43.65, 43.65, 51.91, 43.65, 58.27, 43.65, 51.91, 46.25]; s = 0
-              while st + s * beat * 0.5 < dur - 0.2:
-                  t0 = st + s * beat * 0.5
-                  add(b, t0, 0.30, lambda t, L, f=mel[s % 8]: cowbell(t, f, 14, 0.20))
-                  if s % 4 == 0:
-                      f = bass[(s // 4) % 8]; add(b, t0, 0.55, lambda t, L, f=f: 0.9 * sub(t, f * 2, f, 3.4, 2.6))
-                  if s % 4 == 2: add(b, t0, 0.22, lambda t, L: snare(t, 16, 210, 0.42))
-                  add(b, t0, 0.07, lambda t, L: hat(t, 90, 0.13))
-                  if s % 8 == 7:
-                      for j in range(4): add(b, t0 + j * beat / 8, 0.05, lambda t, L: hat(t, 110, 0.11))
-                  s += 1
-              for f in (174.61, 207.65, 261.63): add(b, 0.4, 5.3, lambda t, L, f=f: padv(t, f, 1.1, 3.0, 0.045))
-              return finish(b)
-          # 3) CINEMATIC EPIC
-          def track3():
-              dur = 6.0; b = new_buf(dur)
-              add(b, 0, 1.4, lambda t, L: impact(t, 1.0)); add(b, 0, 0.85, lambda t, L: riser(t, L, 0.26))
-              beat = 60 / 100.0; st = 0.85; s = 0
-              while st + s * beat < dur - 0.3:
-                  t0 = st + s * beat
-                  add(b, t0, 0.5, lambda t, L: kick(t, 120, 40, 5.0))
-                  if s % 2 == 1: add(b, t0, 0.45, lambda t, L: snare(t, 9, 150, 0.5))
-                  add(b, t0, 0.30, lambda t, L: 0.30 * math.exp(-t * 20) * noise())
-                  s += 1
-              for (t0, f) in [(0.85,110),(1.45,130.81),(2.05,146.83),(2.65,110),(3.25,164.81),(3.85,146.83),(4.45,130.81),(5.05,110)]:
-                  for m in (1.0, 1.5, 2.0):
-                      add(b, t0, 0.55, lambda t, L, f=f * m: 0.10 * math.exp(-t * 4.5) * saw(t, f, 0.01, 1.0))
-              add(b, 0.85, 1.2, lambda t, L: 0.8 * sub(t, 90, 32, 2.2, 2.0))
-              add(b, 3.25, 1.2, lambda t, L: 0.8 * sub(t, 90, 32, 2.2, 2.0))
-              for f in (220, 277.18, 329.63): add(b, 0.6, 5.0, lambda t, L, f=f: padv(t, f, 1.2, 3.0, 0.05))
-              return finish(b)
-          # 4) DRILL
-          def track4():
-              dur = 6.0; b = new_buf(dur)
-              add(b, 0, 0.8, lambda t, L: impact(t, 0.85)); add(b, 0, 0.5, riser)
-              beat = 60 / 140.0; st = 0.5; s = 0
-              while st + s * beat * 0.25 < dur - 0.25:
-                  t0 = st + s * beat * 0.25
-                  if s % 2 == 0: add(b, t0, 0.06, lambda t, L: hat(t, 120, 0.10))
-                  if s % 16 in (4, 12): add(b, t0, 0.22, lambda t, L: snare(t, 20, 230, 0.38))
-                  if s % 16 == 14:
-                      for j in range(3): add(b, t0 + j * beat / 12, 0.05, lambda t, L: hat(t, 140, 0.09))
-                  s += 1
-              for (off, f, L2) in [(0,55,0.45),(3,58.27,0.4),(6,49,0.5),(10,65.41,0.4),(12,55,0.5),(16,58.27,0.45),(20,49,0.5),(24,65.41,0.45)]:
-                  t0 = st + off * beat * 0.25
-                  if t0 < dur - 0.3: add(b, t0, L2 + 0.2, lambda t, LL, f=f: 0.85 * sub(t, f * 2.2, f, 3.0, 2.2))
-              for (t0, f) in [(0.5,415.30),(1.0,311.13),(1.5,349.23),(2.2,415.30),(2.8,466.16),(3.4,311.13),(4.0,349.23),(4.6,415.30),(5.2,277.18)]:
-                  add(b, t0, 0.8, lambda t, L, f=f: pianoish(t, f, 6, 0.20))
-              for f in (155.56, 207.65, 233.08): add(b, 0.45, 5.2, lambda t, L, f=f: padv(t, f, 1.0, 3.0, 0.045))
-              return finish(b)
-          # 5) HARDWAVE
-          def track5():
-              dur = 6.0; b = new_buf(dur)
-              add(b, 0, 0.7, lambda t, L: impact(t, 0.85)); add(b, 0, 0.4, lambda t, L: riser(t, L, 0.24))
-              beat = 60 / 150.0; st = 0.4
-              lead = [440, 587.33, 523.25, 659.25, 587.33, 523.25, 440, 392]; s = 0
-              while st + s * beat * 0.5 < dur - 0.2:
-                  t0 = st + s * beat * 0.5
-                  if s % 2 == 0: add(b, t0, 0.30, lambda t, L: kick(t, 170, 50, 8.0))
-                  if s % 4 == 2: add(b, t0, 0.20, lambda t, L: clap(t, 0.28))
-                  add(b, t0, 0.07, lambda t, L: hat(t, 95, 0.12))
-                  add(b, t0, 0.28, lambda t, L, f=lead[s % 8]: 0.16 * math.exp(-t * 7) * saw(t, f, 0.012, 1.0))
-                  s += 1
-              for f in (220, 293.66, 349.23): add(b, 0.35, 5.3, lambda t, L, f=f: padv(t, f, 0.8, 3.2, 0.05))
-              add(b, 0.4, 1.0, lambda t, L: 0.75 * sub(t, 110, 41, 2.6, 2.0))
-              return finish(b)
+              for f in (220.00, 261.63, 329.63): add(b, 0.25, 4.5, lambda t, L, f=f: padv(t, f, 0.6, 3.0, 0.04))
+              add_echo(b, 0.12, 0.22, 1)
+              return finish(b, 0.22, 0.96, 1.9)
           for i, fn in enumerate([track1, track2, track3, track4, track5], start=1):
               save_wav(f"app/src/main/res/raw/attitude{i}.wav", fn())
           # WIPE CHIME
