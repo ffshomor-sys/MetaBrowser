@@ -25,7 +25,7 @@ jobs:
           unzip -o MetaBrowser.zip
           rm -rf app/src/main/res/mipmap-* app/src/main/res/drawable*/ic_launcher*
           mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/res/raw app/src/main/res/mipmap-anydpi-v26 app/src/main/res/mipmap-anydpi-v33 app/src/main/java/com/secure/metabrowser
-          python3 - << 'EOF'
+          python3 - << 'PYEOF'
           import os, struct, zlib, wave, math, random
           def w(p, s):
               os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -35,6 +35,7 @@ jobs:
               wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
               wf.writeframes(struct.pack("<" + "h" * len(samples), *samples))
               wf.close()
+          # ---------- ATTITUDE BEAT (5s, 95 BPM hip-hop) ----------
           sr = 22050; bpm = 95.0; beat = 60.0 / bpm; dur = 5.0
           N = int(sr * dur); mix = [0.0] * N
           def add(start, length, fn):
@@ -74,6 +75,7 @@ jobs:
           peak = max(1e-6, max(abs(x) for x in mix))
           samples = [int(max(-1, min(1, x / peak * 0.92)) * 32767) for x in mix]
           save_wav("app/src/main/res/raw/splash_beat.wav", samples, sr)
+          # ---------- WIPE CHIME ----------
           frames = []
           for f in [523.25, 659.25, 783.99, 1046.50]:
               n = int(sr * 0.22)
@@ -83,6 +85,7 @@ jobs:
                   v = 0.32 * env * math.sin(2 * math.pi * f * t) + 0.12 * env * math.sin(4 * math.pi * f * t)
                   frames.append(int(max(-1.0, min(1.0, v)) * 32767))
           save_wav("app/src/main/res/raw/wipe_chime.wav", frames, sr)
+          # ---------- SILHOUETTE ----------
           w("app/src/main/res/drawable/ic_silhouette.xml", """
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="140dp" android:height="140dp" android:viewportWidth="108" android:viewportHeight="108">
             <path android:fillColor="#EDEDED" android:pathData="M54,6 A48,48 0 1,0 54,102 A48,48 0 1,0 54,6 Z"/>
@@ -95,6 +98,7 @@ jobs:
             <path android:fillColor="#050505" android:pathData="M52.5,65.5 L54,73 L55.5,65.5 Z"/>
             <path android:fillColor="#050505" android:pathData="M60,64 L61.5,71 L63,64 Z"/>
           </vector>""")
+          # ---------- Icons ----------
           w("app/src/main/res/drawable/ic_refresh.xml", """
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:fillColor="#E2E8F0" android:pathData="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z"/>
@@ -156,6 +160,7 @@ jobs:
           for fd, sz in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
               make_png(sz, f"app/src/main/res/{fd}/ic_launcher.png")
               make_png(sz, f"app/src/main/res/{fd}/ic_launcher_round.png")
+          # ---------- Shapes ----------
           w("app/src/main/res/drawable/bg_spinner_pill.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1A202C"/><stroke android:width="1dp" android:color="#2D3748"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_dark.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1E2533"/><stroke android:width="1dp" android:color="#313B4F"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_proxy_on.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270"/><stroke android:width="1dp" android:color="#69F0AE"/><corners android:radius="10dp"/></shape>')
@@ -170,6 +175,7 @@ jobs:
           w("app/src/main/res/drawable/bg_splash.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#000000" android:centerColor="#12081F" android:endColor="#1F0714" android:angle="315"/></shape>')
           w("app/src/main/res/drawable/bg_enter_btn.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45"/><stroke android:width="1.5dp" android:color="#FFB199"/><corners android:radius="26dp"/></shape>')
           w("app/src/main/res/drawable/bg_mute_btn.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#33FFFFFF"/><stroke android:width="1dp" android:color="#55FFFFFF"/><corners android:radius="22dp"/></shape>')
+          # ---------- Layout ----------
           w("app/src/main/res/layout/activity_main.xml", """<?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
@@ -218,7 +224,7 @@ jobs:
               <ImageButton android:id="@+id/btnSplashMute" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="top|end" android:layout_marginTop="46dp" android:layout_marginEnd="16dp" android:background="@drawable/bg_mute_btn" android:contentDescription="Sound" android:padding="10dp" android:scaleType="centerInside" android:src="@drawable/ic_sound_on"/>
             </FrameLayout>
           </FrameLayout>""")
-          EOF
+          PYEOF
       - name: Write LocalProxyBridge.java
         run: |
           cat << 'EOF' > app/src/main/java/com/secure/metabrowser/LocalProxyBridge.java
@@ -734,9 +740,14 @@ jobs:
                 int port = bridge.getLocalPort();
                 GeckoRuntimeSettings.Builder rb = new GeckoRuntimeSettings.Builder();
                 if (port > 0) {
-                  rb.proxySettings(new ProxyConfig.Builder()
-                      .proxyType(ProxyConfig.ProxyType.HTTP)
-                      .host("127.0.0.1").port(port).build());
+                  try {
+                    ProxyConfig pc = new ProxyConfig.Builder()
+                        .proxyType(ProxyConfig.ProxyType.MANUAL)
+                        .httpHost("127.0.0.1").httpPort(port)
+                        .sslHost("127.0.0.1").sslPort(port)
+                        .build();
+                    rb.proxySettings(pc);
+                  } catch (Throwable ignored) {}
                 }
                 geckoRuntime = GeckoRuntime.create(this, rb.build());
                 ffSession = new GeckoSession();
@@ -1734,7 +1745,7 @@ jobs:
           gp = "gradle.properties"
           ls = [l for l in (open(gp, encoding="utf-8").read().splitlines() if os.path.exists(gp) else []) if not l.strip().startswith(("android.useAndroidX", "android.enableJetifier"))]
           open(gp, "w", encoding="utf-8").write("\n".join(ls + ["android.useAndroidX=true", "android.enableJetifier=true"]) + "\n")
-          # FIX 1: inject Mozilla repo into EVERY repositories{} block (pluginManagement + dependencyResolutionManagement)
+          # Inject Mozilla maven repo into ALL repositories{} blocks (pluginManagement + dependencyResolutionManagement)
           for rf in ["build.gradle", "settings.gradle"]:
               if os.path.exists(rf):
                   c = open(rf, encoding="utf-8").read()
@@ -1751,9 +1762,11 @@ jobs:
               if "namespace" not in c: c = re.sub(r"(android\s*\{)", r"\1\n    namespace 'com.secure.metabrowser'", c, count=1)
               if "androidx.webkit:webkit" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.webkit:webkit:1.12.1'", c, count=1)
               if "androidx.appcompat:appcompat" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.appcompat:appcompat:1.7.0'", c, count=1)
-              # FIX 2: verified GeckoView version from maven.mozilla.org (135.0.20250216192613)
-              if "geckoview-arm64" not in c:
-                  c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'org.mozilla.geckoview:geckoview-arm64-v8a:135.0.20250216192613'\n    implementation 'org.mozilla.geckoview:geckoview-x86_64:135.0.20250216192613'", c, count=1)
+              # FIX: use BASE geckoview artifact (no capability conflict)
+              if "geckoview:" not in c or "geckoview-arm64" in c:
+                  c = re.sub(r"implementation\s+'org\.mozilla\.geckoview:geckoview-(?:arm64-v8a|x86_64|omni)[^']*'", "", c)
+                  if "geckoview:" not in c:
+                      c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'org.mozilla.geckoview:geckoview:135.0.20250216192613'", c, count=1)
               open(ag, "w", encoding="utf-8").write(c)
           sp = "app/src/main/res/values/strings.xml"
           if os.path.exists(sp): open(sp, "w", encoding="utf-8").write(re.sub(r'(<string name="app_name">)[^<]*(</string>)', r'\1Phantom Browse\2', open(sp, encoding="utf-8").read()))
