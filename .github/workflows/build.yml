@@ -35,7 +35,6 @@ jobs:
               wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
               wf.writeframes(struct.pack("<" + "h" * len(samples), *samples))
               wf.close()
-          # ---------- ATTITUDE BEAT (splash, ~5s, 95 BPM hip-hop) ----------
           sr = 22050; bpm = 95.0; beat = 60.0 / bpm; dur = 5.0
           N = int(sr * dur); mix = [0.0] * N
           def add(start, length, fn):
@@ -68,7 +67,6 @@ jobs:
               if step % 2 == 1 and step % 8 != 7: add(t0, 0.05, hat)
               if step % 2 == 0: add(t0, beat * 0.9, lambda t, L, f=bassline[(step // 2) % len(bassline)]: bass(t, L, f))
               step += 1
-          # intro whoosh
           def whoosh(t, L):
               env = math.sin(math.pi * t / L)
               return 0.22 * env * (random.random() * 2 - 1) * (t / L)
@@ -76,7 +74,6 @@ jobs:
           peak = max(1e-6, max(abs(x) for x in mix))
           samples = [int(max(-1, min(1, x / peak * 0.92)) * 32767) for x in mix]
           save_wav("app/src/main/res/raw/splash_beat.wav", samples, sr)
-          # ---------- WIPE CHIME (arpeggio) ----------
           frames = []
           for f in [523.25, 659.25, 783.99, 1046.50]:
               n = int(sr * 0.22)
@@ -86,7 +83,6 @@ jobs:
                   v = 0.32 * env * math.sin(2 * math.pi * f * t) + 0.12 * env * math.sin(4 * math.pi * f * t)
                   frames.append(int(max(-1.0, min(1.0, v)) * 32767))
           save_wav("app/src/main/res/raw/wipe_chime.wav", frames, sr)
-          # ---------- SILHOUETTE (circle + hat + smile) ----------
           w("app/src/main/res/drawable/ic_silhouette.xml", """
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="140dp" android:height="140dp" android:viewportWidth="108" android:viewportHeight="108">
             <path android:fillColor="#EDEDED" android:pathData="M54,6 A48,48 0 1,0 54,102 A48,48 0 1,0 54,6 Z"/>
@@ -99,7 +95,6 @@ jobs:
             <path android:fillColor="#050505" android:pathData="M52.5,65.5 L54,73 L55.5,65.5 Z"/>
             <path android:fillColor="#050505" android:pathData="M60,64 L61.5,71 L63,64 Z"/>
           </vector>""")
-          # ---------- Icons ----------
           w("app/src/main/res/drawable/ic_refresh.xml", """
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:fillColor="#E2E8F0" android:pathData="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z"/>
@@ -161,7 +156,6 @@ jobs:
           for fd, sz in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
               make_png(sz, f"app/src/main/res/{fd}/ic_launcher.png")
               make_png(sz, f"app/src/main/res/{fd}/ic_launcher_round.png")
-          # ---------- Shapes ----------
           w("app/src/main/res/drawable/bg_spinner_pill.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1A202C"/><stroke android:width="1dp" android:color="#2D3748"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_dark.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1E2533"/><stroke android:width="1dp" android:color="#313B4F"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_proxy_on.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270"/><stroke android:width="1dp" android:color="#69F0AE"/><corners android:radius="10dp"/></shape>')
@@ -176,7 +170,6 @@ jobs:
           w("app/src/main/res/drawable/bg_splash.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#000000" android:centerColor="#12081F" android:endColor="#1F0714" android:angle="315"/></shape>')
           w("app/src/main/res/drawable/bg_enter_btn.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45"/><stroke android:width="1.5dp" android:color="#FFB199"/><corners android:radius="26dp"/></shape>')
           w("app/src/main/res/drawable/bg_mute_btn.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#33FFFFFF"/><stroke android:width="1dp" android:color="#55FFFFFF"/><corners android:radius="22dp"/></shape>')
-          # ---------- Layout ----------
           w("app/src/main/res/layout/activity_main.xml", """<?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
@@ -500,7 +493,6 @@ jobs:
           import androidx.annotation.*;
           import androidx.appcompat.app.AlertDialog;
           import androidx.appcompat.app.AppCompatActivity;
-          import androidx.core.content.ContextCompat;
           import androidx.webkit.*;
           import org.json.JSONObject;
           import org.mozilla.geckoview.*;
@@ -658,7 +650,6 @@ jobs:
                 clearSysProxy(() -> loadUrl(igUrl()));
               }
             }
-            // ---------- SPLASH ----------
             private void showSplashScreen() {
               if (startupSplashOverlay == null) return;
               splashActive = true;
@@ -738,7 +729,6 @@ jobs:
               for (ObjectAnimator a : beatAnims) { try { a.cancel(); } catch (Throwable ignored) {} }
               beatAnims.clear();
             }
-            // ---------- GECKO (FIREFOX ENGINE) ----------
             private void initGecko() {
               try {
                 int port = bridge.getLocalPort();
@@ -749,28 +739,14 @@ jobs:
                       .host("127.0.0.1").port(port).build());
                 }
                 geckoRuntime = GeckoRuntime.create(this, rb.build());
-                try {
-                  WebExtension ext = new WebExtension.Builder().name("PhantomSpoof").build();
-                  geckoRuntime.registerWebExtension(ext, new WebExtension.Strategy() {
-                    @Override public void onContentScript(WebExtension.MessageDelegate d, WebExtension.ContentScriptBuilder b) {
-                      b.addMatchPattern("<all_urls>");
-                      b.setAllFrames(true);
-                      b.setRunAt(WebExtension.ContentScriptBuilder.RUN_AT_START);
-                      b.addScript("data:application/javascript," + Uri.encode(FF_SPOOF_JS));
-                      b.addStyle("data:text/css," + Uri.encode("html,body{color-scheme:dark!important}"));
-                    }
-                  }, ContextCompat.getMainExecutor(this));
-                } catch (Throwable ignored) {}
                 ffSession = new GeckoSession();
                 ffSession.addDelegate(new GeckoSessionDelegate() {
                   @Override public void onReady(GeckoSession s) { ffReady = true; }
                 });
                 ffSession.open(geckoRuntime);
                 geckoView.setSession(ffSession);
-                geckoRuntime.getReady().then(r -> { ffReady = true; return null; });
               } catch (Throwable ignored) {}
             }
-            // ---------- ENGINE SWITCH ----------
             private void setupEngineSwitch() {
               btnEnginePhantom.setOnClickListener(v -> setEngine(false));
               btnEngineFirefox.setOnClickListener(v -> setEngine(true));
@@ -1554,7 +1530,6 @@ jobs:
               ClipboardManager cb = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
               if (cb != null) { cb.setPrimaryClip(ClipData.newPlainText("Instagram Cookies", c)); Toast.makeText(this, "Instagram cookies copied!", Toast.LENGTH_SHORT).show(); }
             }
-            // ---------- WIPE (with animated processing overlay) ----------
             private void wipeAll() {
               handler.removeCallbacks(singleRefreshTask);
               refreshPending = false;
@@ -1566,7 +1541,6 @@ jobs:
                 webView.stopLoading();
                 if (ffSession != null) ffSession.stop();
               } catch (Throwable ignored) {}
-              // show processing overlay (same splash design)
               if (startupSplashOverlay != null) {
                 splashActive = true;
                 startupSplashOverlay.setVisibility(View.VISIBLE);
@@ -1619,7 +1593,6 @@ jobs:
                   dismissSplash();
                 }, 260L * steps.length + 1400L);
               }
-              // actual clearing
               try {
                 webView.evaluateJavascript("try{if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister();});});}}catch(e){}", null);
                 webView.clearCache(true); webView.clearHistory(); webView.clearFormData(); webView.clearSslPreferences(); WebStorage.getInstance().deleteAllData();
@@ -1761,21 +1734,15 @@ jobs:
           gp = "gradle.properties"
           ls = [l for l in (open(gp, encoding="utf-8").read().splitlines() if os.path.exists(gp) else []) if not l.strip().startswith(("android.useAndroidX", "android.enableJetifier"))]
           open(gp, "w", encoding="utf-8").write("\n".join(ls + ["android.useAndroidX=true", "android.enableJetifier=true"]) + "\n")
-          # Mozilla maven repo for GeckoView
-          added_repo = False
+          # FIX 1: inject Mozilla repo into EVERY repositories{} block (pluginManagement + dependencyResolutionManagement)
           for rf in ["build.gradle", "settings.gradle"]:
               if os.path.exists(rf):
                   c = open(rf, encoding="utf-8").read()
-                  if "maven.mozilla.org" not in c and "repositories {" in c:
-                      c = c.replace("repositories {", "repositories {\n            maven { url 'https://maven.mozilla.org/maven2/' }", 1)
-                      added_repo = True
+                  if "maven.mozilla.org" not in c:
+                      c = re.sub(r"(repositories\s*\{)", "\\1\n        maven { url 'https://maven.mozilla.org/maven2/' }", c)
                   c = re.sub(r"(com\.android\.tools\.build:gradle:)[^\s'\"]+", r"\g<1>8.7.3", c)
                   c = re.sub(r"(id\s*['\"]com\.android\.(?:application|library)['\"]\s+version\s+['\"])[^'\"]+(['\"])", r"\g<1>8.7.3\g<2>", c)
                   open(rf, "w", encoding="utf-8").write(c)
-          if not added_repo and os.path.exists("settings.gradle"):
-              c = open("settings.gradle", encoding="utf-8").read()
-              c += "\ndependencyResolutionManagement {\n    repositories {\n        google()\n        mavenCentral()\n        maven { url 'https://maven.mozilla.org/maven2/' }\n    }\n}\n"
-              open("settings.gradle", "w", encoding="utf-8").write(c)
           ag = "app/build.gradle"
           if os.path.exists(ag):
               c = open(ag, encoding="utf-8").read()
@@ -1784,8 +1751,9 @@ jobs:
               if "namespace" not in c: c = re.sub(r"(android\s*\{)", r"\1\n    namespace 'com.secure.metabrowser'", c, count=1)
               if "androidx.webkit:webkit" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.webkit:webkit:1.12.1'", c, count=1)
               if "androidx.appcompat:appcompat" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.appcompat:appcompat:1.7.0'", c, count=1)
+              # FIX 2: verified GeckoView version from maven.mozilla.org (135.0.20250216192613)
               if "geckoview-arm64" not in c:
-                  c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'org.mozilla.geckoview:geckoview-arm64-v8a:121.0.20240108143226'\n    implementation 'org.mozilla.geckoview:geckoview-x86_64:121.0.20240108143226'", c, count=1)
+                  c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'org.mozilla.geckoview:geckoview-arm64-v8a:135.0.20250216192613'\n    implementation 'org.mozilla.geckoview:geckoview-x86_64:135.0.20250216192613'", c, count=1)
               open(ag, "w", encoding="utf-8").write(c)
           sp = "app/src/main/res/values/strings.xml"
           if os.path.exists(sp): open(sp, "w", encoding="utf-8").write(re.sub(r'(<string name="app_name">)[^<]*(</string>)', r'\1Phantom Browse\2', open(sp, encoding="utf-8").read()))
@@ -1798,7 +1766,6 @@ jobs:
               if "phantom_bg" not in cc and "</resources>" in cc: open(cp, "w", encoding="utf-8").write(cc.replace("</resources>", '    <color name="phantom_bg">#000000</color>\n</resources>'))
           else:
               os.makedirs("app/src/main/res/values", exist_ok=True); open(cp, "w", encoding="utf-8").write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="phantom_bg">#000000</color></resources>\n')
-          # clean valid manifest
           mf = "app/src/main/AndroidManifest.xml"
           theme = "@style/AppTheme"
           if os.path.exists(mf):
