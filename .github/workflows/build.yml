@@ -1277,8 +1277,8 @@ jobs:
                 saveOpts.run();
                 proxyPool.clear(); proxyPool.addAll(lines); poolIdx = 0;
                 if (proxyPool.size() > 1) {
-                  StringBuilder sb = new StringBuilder(); for (String pl : proxyPool) sb.append(pl).append("\n");
-                  prefs.edit().putString(K_POOL, sb.toString()).putInt(K_POOL_IDX, 0).apply();
+                  StringBuilder sb2 = new StringBuilder(); for (String pl : proxyPool) sb2.append(pl).append("\n");
+                  prefs.edit().putString(K_POOL, sb2.toString()).putInt(K_POOL_IDX, 0).apply();
                   Toast.makeText(this, "POOL saved: " + proxyPool.size() + " proxies (rotate on WIPE)", Toast.LENGTH_LONG).show();
                 } else {
                   prefs.edit().remove(K_POOL).apply();
@@ -1639,16 +1639,51 @@ jobs:
               if "phantom_bg" not in cc and "</resources>" in cc: open(cp, "w", encoding="utf-8").write(cc.replace("</resources>", '    <color name="phantom_bg">#090B10</color>\n</resources>'))
           else:
               os.makedirs("app/src/main/res/values", exist_ok=True); open(cp, "w", encoding="utf-8").write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="phantom_bg">#090B10</color></resources>\n')
+          # ---------- Write a clean, valid AndroidManifest.xml (no regex patching) ----------
           mf = "app/src/main/AndroidManifest.xml"
+          theme = "@style/AppTheme"
           if os.path.exists(mf):
-              m = re.sub(r'\s+package="[^"]*"', "", open(mf, encoding="utf-8").read())
-              if "android.permission.INTERNET" not in m: m = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.INTERNET" />', m, count=1)
-              if "android.permission.ACCESS_NETWORK_STATE" not in m: m = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />', m, count=1)
-              if "<queries>" not in m: m = re.sub(r"(<application\b)", '    <queries>\n        <package android:name="org.mozilla.firefox" />\n        <package android:name="com.mozilla.firefox" />\n        <package android:name="org.mozilla.firefox_beta" />\n        <intent><action android:name="android.intent.action.VIEW" /></intent>\n    </queries>\n\1', m, count=1)
-              if "usesCleartextTraffic" not in m: m = re.sub(r"(<application\b)", r'\1 android:usesCleartextTraffic="true"', m, count=1)
-              for attr, val in [("label", "Phantom Browse"), ("icon", "@mipmap/ic_launcher"), ("roundIcon", "@mipmap/ic_launcher_round")]:
-                  m = re.sub(rf'android:{attr}="[^"]*"', f'android:{attr}="{val}"', m) if re.search(rf'android:{attr}="[^"]*"', m) else re.sub(r"(<application\b)", rf'\1 android:{attr}="{val}"', m, count=1)
-              open(mf, "w", encoding="utf-8").write(m)
+              old = open(mf, encoding="utf-8").read()
+              mt = re.search(r'android:theme="([^"]+)"', old)
+              if mt: theme = mt.group(1)
+          os.makedirs("app/src/main", exist_ok=True)
+          open(mf, "w", encoding="utf-8").write('''<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <queries>
+                  <package android:name="org.mozilla.firefox" />
+                  <package android:name="org.mozilla.firefox_beta" />
+                  <package android:name="com.mozilla.firefox" />
+                  <intent>
+                      <action android:name="android.intent.action.VIEW" />
+                      <data android:scheme="https" />
+                  </intent>
+              </queries>
+              <application
+                  android:allowBackup="true"
+                  android:hardwareAccelerated="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="Phantom Browse"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:supportsRtl="true"
+                  android:usesCleartextTraffic="true"
+                  android:theme="''' + theme + '''">
+                  <activity
+                      android:name=".MainActivity"
+                      android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+                      android:exported="true"
+                      android:launchMode="singleTask"
+                      android:windowSoftInputMode="adjustResize"
+                      android:theme="''' + theme + '''">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          '''.replace("          ", ""))
           EOF
       - name: Accept Android SDK Licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
