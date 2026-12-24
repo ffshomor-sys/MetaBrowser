@@ -20,7 +20,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - name: Unzip and prepare resources, icons, layout, 5 attitude tracks
+      - name: Unzip and prepare resources, icons, layout (Admin-synced splash audio)
         run: |
           unzip -o MetaBrowser.zip
           rm -rf app/src/main/res/mipmap-* app/src/main/res/drawable*/ic_launcher*
@@ -41,247 +41,7 @@ jobs:
               ihdr = struct.pack("!IIBBBBB", S, S, 8, 6, 0, 0, 0)
               os.makedirs(os.path.dirname(path), exist_ok=True)
               open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + ck(b"IHDR", ihdr) + ck(b"IDAT", zlib.compress(b"".join(rows), 9)) + ck(b"IEND", b""))
-          # ================= 5 HARD-HITTING PHONK TRACKS + REAL 60FPS BEAT DATA =================
-          random.seed(777)
-          def new_buf(dur): return [0.0] * int(SR * dur)
-          def add(buf, t0, length, fn):
-              s0 = int(t0 * SR); n = int(length * SR); N = len(buf)
-              for i in range(n):
-                  j = s0 + i
-                  if 0 <= j < N: buf[j] += fn(i / SR, length)
-          def add_echo(buf, delay_s=0.14, decay=0.38, taps=2):
-              d = int(delay_s * SR); N = len(buf)
-              for tap in range(1, taps + 1):
-                  g = decay ** tap; off = d * tap
-                  for i in range(N - 1, off - 1, -1):
-                      buf[i] += buf[i - off] * g
-          def sidechain_duck(buf, kick_times, depth=0.48, rec_s=0.16):
-              N = len(buf); rec = max(1, int(rec_s * SR))
-              for kt in kick_times:
-                  s0 = int(kt * SR)
-                  for i in range(rec):
-                      j = s0 + i
-                      if 0 <= j < N:
-                          g = 1.0 - depth * math.exp(-i / (rec * 0.28))
-                          buf[j] *= g
-          def finish(buf, fade=0.20, gain=0.98, drive=2.35):
-              peak = max(1e-6, max(abs(x) for x in buf)); N = len(buf); f = int(fade * SR); out = []
-              nd = math.tanh(drive); fi = max(1, int(0.005 * SR))
-              for i, x in enumerate(buf):
-                  v = math.tanh(drive * (x / peak * gain)) / nd
-                  if i < fi: v *= i / fi
-                  if i > N - f: v *= (N - i) / f
-                  out.append(int(max(-1, min(1, v)) * 32767))
-              return out
-          def save_beat_data(path, pcm_samples, fps=60):
-              # Compute REAL 3-band (bass / mid / high) energy at 60 FPS directly from WAV PCM
-              hop = max(1, SR // fps)
-              n_frames = len(pcm_samples) // hop
-              lp_b = 0.0; lp_m = 0.0; prev = 0.0
-              raw_b = []; raw_m = []; raw_h = []
-              for fi in range(n_frames):
-                  sb = 0.0; sm = 0.0; sh = 0.0
-                  s0 = fi * hop
-                  for i in range(hop):
-                      x = pcm_samples[s0 + i] / 32767.0
-                      # Low-pass ~160Hz (kick + 808 sub)
-                      lp_b += 0.023 * (x - lp_b)
-                      # Band-mid ~160Hz..1.8kHz (cowbell + snare body)
-                      lp_m += 0.22 * (x - lp_m)
-                      mid = lp_m - lp_b
-                      # High-pass (hats + clap crispness)
-                      hi = x - prev; prev = x
-                      sb += lp_b * lp_b
-                      sm += mid * mid
-                      sh += hi * hi
-                  raw_b.append(math.sqrt(sb / hop))
-                  raw_m.append(math.sqrt(sm / hop))
-                  raw_h.append(math.sqrt(sh / hop))
-              def norm(arr):
-                  mx = max(1e-6, max(arr))
-                  return [min(1.0, (v / mx) ** 0.78) for v in arr]
-              nb, nm, nh = norm(raw_b), norm(raw_m), norm(raw_h)
-              os.makedirs(os.path.dirname(path), exist_ok=True)
-              with open(path, "w", encoding="utf-8") as bf:
-                  for b_v, m_v, h_v in zip(nb, nm, nh):
-                      bf.write(f"{b_v:.3f},{m_v:.3f},{h_v:.3f}\n")
-          def noise(): return random.random() * 2 - 1
-          def sine(f, t): return math.sin(2 * math.pi * f * t)
-          def sq(f, t): return 1.0 if math.sin(2 * math.pi * f * t) >= 0 else -1.0
-          def gph(t, f0, f1, k=28.0): return 2 * math.pi * (f1 * t + (f0 - f1) * (1 - math.exp(-t * k)) / k)
-          def phonk_808(t, f0, f1, dec=2.6, sat=4.2):
-              # Heavy upper harmonics so the 808 roars even on phone speakers
-              ph = gph(t, f0, f1, 22.0)
-              body = math.sin(ph) + 0.65 * math.sin(2 * ph) + 0.38 * math.sin(3 * ph) + 0.18 * math.sin(4 * ph)
-              return min(1.0, t / 0.003) * math.exp(-t * dec) * math.tanh(sat * body)
-          def kick(t, f0=195, f1=44, dec=8.8, amp=1.30):
-              click = 0.42 * math.exp(-t * 120) * noise()
-              punch = math.tanh(2.4 * math.sin(gph(t, f0, f1, 38.0))) * math.exp(-t * dec)
-              return amp * (punch + click)
-          HP = [0.0]
-          def hat(t, dec=92, amp=0.22):
-              n = noise(); v = n - HP[0]; HP[0] = n
-              return amp * math.exp(-t * dec) * v * 3.1
-          def open_hat(t, dec=15, amp=0.20):
-              n = noise(); v = n - HP[0]; HP[0] = n
-              return amp * math.exp(-t * dec) * v * 2.6
-          def snare(t, dec=18, tone=215, amp=0.62):
-              e = math.exp(-t * dec)
-              return amp * (0.48 * e * math.tanh(2.3 * sine(tone, t)) + 0.78 * e * noise())
-          def clap(t, amp=0.48):
-              s = 0.0
-              for d in (0.0, 0.008, 0.017):
-                  if t >= d: s += math.exp(-(t - d) * 64) * noise()
-              return amp * s + 0.18 * math.exp(-t * 22) * noise()
-          def cowbell_808(t, f=540.0, dec=10.5, amp=0.42, sat=3.8):
-              # Gritty Memphis TR-808 cowbell (dual detuned square + metallic ratio)
-              e = min(1.0, t / 0.0018) * math.exp(-t * dec)
-              a = 0.56 * sq(f, t) + 0.44 * sq(f * 1.488, t)
-              b = 0.50 * sq(f * 1.004, t) + 0.50 * sine(f * 1.492, t)
-              return amp * e * math.tanh(sat * (0.72 * a + 0.28 * b))
-          def funk_chop(t, f=392.0, dec=13.0, amp=0.30):
-              e = min(1.0, t / 0.002) * math.exp(-t * dec)
-              return amp * e * math.tanh(3.2 * (sq(f, t) * 0.5 + sine(f * 1.5, t) * 0.5))
-          def padv(t, f, att=0.45, rel=2.8, amp=0.055):
-              e = min(1.0, t / att) * math.exp(-max(0.0, t - rel) * 1.0)
-              return amp * e * (sine(f, t) + 0.5 * sine(f * 1.007, t))
-          def impact(t, amp=1.15):
-              return amp * math.exp(-t * 3.8) * math.tanh(2.2 * math.sin(gph(t, 145, 34, 20))) + 0.36 * math.exp(-t * 12) * noise()
-          def riser(t, L, amp=0.28): return amp * (t / L) ** 2.3 * noise()
-          # 1) MONTAGEM PHONK (118 BPM, 5.0s)
-          def track1():
-              dur = 5.0; mel_b = new_buf(dur); drm = new_buf(dur); kt = []
-              add(drm, 0.0, 0.52, lambda t, L: impact(t, 1.05))
-              add(drm, 0.0, 0.24, lambda t, L: riser(t, L, 0.24))
-              beat = 60.0 / 118.0; st = 0.22
-              mel = [466.16, 466.16, 554.37, 466.16, 622.25, 554.37, 466.16, 415.30]
-              bass = [38.89, 38.89, 46.25, 38.89, 51.91, 38.89, 46.25, 34.65]
-              pat_k = (1, 0, 0, 1, 0, 1, 0, 0)
-              s = 0
-              while st + s * beat * 0.25 < dur - 0.12:
-                  t0 = st + s * beat * 0.25
-                  if pat_k[s % 8]:
-                      kt.append(t0)
-                      add(drm, t0, 0.28, lambda t, L: kick(t, 185, 42, 7.8, 1.32))
-                      f = bass[(s // 4) % 8]
-                      add(drm, t0, 0.44, lambda t, L, f=f: 1.05 * phonk_808(t, f * 2.3, f, 2.7, 4.2))
-                  if s % 2 == 0:
-                      add(mel_b, t0, 0.28, lambda t, L, f=mel[(s // 2) % 8]: cowbell_808(t, f, 9.8, 0.42, 3.6))
-                  if s % 8 == 4: add(drm, t0, 0.22, lambda t, L: clap(t, 0.52))
-                  if s % 2 == 1: add(drm, t0, 0.06, lambda t, L: hat(t, 88, 0.18))
-                  s += 1
-              for f in (155.56, 185.00, 233.08): add(mel_b, 0.22, 4.5, lambda t, L, f=f: padv(t, f, 0.5, 3.0, 0.045))
-              add_echo(mel_b, 0.15, 0.28, 2)
-              sidechain_duck(mel_b, kt, 0.52, 0.17)
-              b = [drm[i] + mel_b[i] for i in range(len(drm))]
-              return finish(b, 0.20, 0.98, 2.4)
-          # 2) BOUNCE FUNK 2026 (130 BPM, 5.0s)
-          def track2():
-              dur = 5.0; mel_b = new_buf(dur); drm = new_buf(dur); kt = []
-              add(drm, 0.0, 0.40, lambda t, L: impact(t, 1.1))
-              beat = 60.0 / 130.0; st = 0.16
-              mel = [493.88, 587.33, 493.88, 659.25, 493.88, 739.99, 659.25, 587.33]
-              pat_k = (1, 0, 0, 1, 0, 0, 1, 0)
-              s = 0
-              while st + s * beat * 0.25 < dur - 0.12:
-                  t0 = st + s * beat * 0.25
-                  if pat_k[s % 8]:
-                      kt.append(t0)
-                      add(drm, t0, 0.26, lambda t, L: kick(t, 205, 46, 8.5, 1.38))
-                      f = 41.20 if (s // 8) % 2 == 0 else 49.00
-                      add(drm, t0, 0.32, lambda t, L, f=f: 1.05 * phonk_808(t, f * 2.5, f, 3.8, 4.4))
-                  if s % 4 == 2:
-                      add(mel_b, t0, 0.15, lambda t, L, f=mel[(s // 2) % 8]: funk_chop(t, f, 14.0, 0.32))
-                  if s % 2 == 0:
-                      add(mel_b, t0, 0.19, lambda t, L, f=mel[(s // 2) % 8]: cowbell_808(t, f, 13.5, 0.44, 4.0))
-                  if s % 8 == 4: add(drm, t0, 0.18, lambda t, L: snare(t, 18, 228, 0.58))
-                  if s % 4 == 2: add(drm, t0, 0.06, lambda t, L: hat(t, 108, 0.19))
-                  s += 1
-              sidechain_duck(mel_b, kt, 0.55, 0.15)
-              b = [drm[i] + mel_b[i] for i in range(len(drm))]
-              return finish(b, 0.18, 0.99, 2.55)
-          # 3) HARDTEKK PHONK 2026 (155 BPM, 5.0s)
-          def track3():
-              dur = 5.0; mel_b = new_buf(dur); drm = new_buf(dur); kt = []
-              add(drm, 0.0, 0.42, lambda t, L: impact(t, 1.15))
-              beat = 60.0 / 155.0; st = 0.20
-              mel = [587.33, 622.25, 587.33, 523.25, 698.46, 622.25, 587.33, 523.25]
-              bass = [36.71, 36.71, 38.89, 36.71, 49.00, 36.71, 43.65, 38.89]
-              s = 0
-              while st + s * beat * 0.5 < dur - 0.12:
-                  t0 = st + s * beat * 0.5
-                  if s % 2 == 0:
-                      kt.append(t0)
-                      add(drm, t0, 0.22, lambda t, L: kick(t, 215, 44, 9.0, 1.40))
-                      f = bass[(s // 2) % 8]
-                      add(drm, t0, 0.34, lambda t, L, f=f: 1.08 * phonk_808(t, f * 2.6, f, 3.4, 4.6))
-                  else:
-                      add(drm, t0, 0.13, lambda t, L: open_hat(t, 16, 0.22))
-                  add(mel_b, t0, 0.19, lambda t, L, f=mel[s % 8]: cowbell_808(t, f, 12.8, 0.45, 4.2))
-                  if s % 4 == 2: add(drm, t0, 0.18, lambda t, L: snare(t, 20, 232, 0.65))
-                  if s % 8 == 7:
-                      for j in range(4): add(drm, t0 + j * beat / 8, 0.04, lambda t, L: hat(t, 138, 0.18))
-                  s += 1
-              sidechain_duck(mel_b, kt, 0.50, 0.13)
-              b = [drm[i] + mel_b[i] for i in range(len(drm))]
-              return finish(b, 0.18, 0.99, 2.65)
-          # 4) SUPER SLOWED AURA PHONK (98 BPM, 5.0s)
-          def track4():
-              dur = 5.0; mel_b = new_buf(dur); drm = new_buf(dur); kt = []
-              add(drm, 0.0, 0.80, lambda t, L: impact(t, 1.20))
-              add(drm, 0.0, 0.38, lambda t, L: riser(t, L, 0.22))
-              beat = 60.0 / 98.0; st = 0.36
-              mel = [349.23, 415.30, 349.23, 311.13, 349.23, 466.16, 415.30, 311.13]
-              bass = [32.70, 32.70, 38.89, 32.70, 43.65, 32.70, 38.89, 29.14]
-              s = 0
-              while st + s * beat * 0.5 < dur - 0.14:
-                  t0 = st + s * beat * 0.5
-                  add(mel_b, t0, 0.42, lambda t, L, f=mel[s % 8]: cowbell_808(t, f, 7.6, 0.40, 3.3))
-                  if s % 4 == 0:
-                      kt.append(t0)
-                      f = bass[(s // 4) % 8]
-                      add(drm, t0, 0.82, lambda t, L, f=f: 1.15 * phonk_808(t, f * 2.0, f, 1.8, 4.0))
-                      add(drm, t0, 0.36, lambda t, L: kick(t, 158, 36, 6.5, 1.25))
-                  if s % 4 == 2: add(drm, t0, 0.30, lambda t, L: snare(t, 12, 168, 0.58))
-                  add(drm, t0, 0.08, lambda t, L: hat(t, 76, 0.16))
-                  s += 1
-              for f in (116.54, 138.59, 174.61): add(mel_b, 0.30, 4.4, lambda t, L, f=f: padv(t, f, 0.7, 2.7, 0.06))
-              add_echo(mel_b, 0.21, 0.36, 3)
-              sidechain_duck(mel_b, kt, 0.55, 0.22)
-              b = [drm[i] + mel_b[i] for i in range(len(drm))]
-              return finish(b, 0.26, 0.97, 2.2)
-          # 5) MIDNIGHT DRIFT 2026 (142 BPM, 5.0s)
-          def track5():
-              dur = 5.0; mel_b = new_buf(dur); drm = new_buf(dur); kt = []
-              add(drm, 0.0, 0.45, lambda t, L: impact(t, 1.05))
-              add(drm, 0.0, 0.24, lambda t, L: riser(t, L, 0.22))
-              beat = 60.0 / 142.0; st = 0.24
-              mel = [523.25, 622.25, 698.46, 622.25, 523.25, 783.99, 698.46, 622.25]
-              bass = [43.65, 43.65, 51.91, 43.65, 58.27, 43.65, 51.91, 38.89]
-              s = 0
-              while st + s * beat * 0.5 < dur - 0.12:
-                  t0 = st + s * beat * 0.5
-                  add(mel_b, t0, 0.22, lambda t, L, f=mel[s % 8]: cowbell_808(t, f, 11.4, 0.42, 3.8))
-                  if s % 4 in (0, 3):
-                      kt.append(t0)
-                      add(drm, t0, 0.25, lambda t, L: kick(t, 190, 44, 8.6, 1.32))
-                  if s % 4 == 0:
-                      f = bass[(s // 4) % 8]
-                      add(drm, t0, 0.46, lambda t, L, f=f: 1.06 * phonk_808(t, f * 2.25, f, 2.8, 4.2))
-                  if s % 4 == 2: add(drm, t0, 0.20, lambda t, L: clap(t, 0.50))
-                  add(drm, t0, 0.06, lambda t, L: hat(t, 96, 0.19))
-                  if s % 8 == 6:
-                      for j in range(3): add(drm, t0 + j * beat / 6, 0.05, lambda t, L: hat(t, 128, 0.18))
-                  s += 1
-              for f in (174.61, 207.65, 261.63): add(mel_b, 0.24, 4.5, lambda t, L, f=f: padv(t, f, 0.55, 3.0, 0.045))
-              add_echo(mel_b, 0.11, 0.25, 2)
-              sidechain_duck(mel_b, kt, 0.48, 0.15)
-              b = [drm[i] + mel_b[i] for i in range(len(drm))]
-              return finish(b, 0.20, 0.98, 2.4)
-          for i, fn in enumerate([track1, track2, track3, track4, track5], start=1):
-              pcm = fn()
-              save_wav(f"app/src/main/res/raw/attitude{i}.wav", pcm)
-              save_beat_data(f"app/src/main/res/raw/beats{i}.txt", pcm, fps=60)
+          # No bundled startup songs — audio is synced dynamically from Phantom Admin app
           # WIPE CHIME
           frames = []
           for f in [523.25, 659.25, 783.99, 1046.50]:
@@ -420,18 +180,19 @@ jobs:
             </LinearLayout>
             <FrameLayout android:id="@+id/startupSplashOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_splash" android:clickable="true" android:elevation="24dp" android:focusable="true" android:visibility="visible">
               <com.secure.metabrowser.AudioReactiveSplashView android:id="@+id/audioReactiveViz" android:layout_width="match_parent" android:layout_height="match_parent"/>
-              <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical">
-                <FrameLayout android:id="@+id/splashCircleHost" android:layout_width="200dp" android:layout_height="200dp">
-                  <View android:id="@+id/logoGlow" android:layout_width="196dp" android:layout_height="196dp" android:layout_gravity="center" android:background="@drawable/bg_logo_glow"/>
-                  <View android:id="@+id/logoRing" android:layout_width="172dp" android:layout_height="172dp" android:layout_gravity="center" android:background="@drawable/bg_logo_ring"/>
-                  <ImageView android:id="@+id/splashLogo" android:layout_width="112dp" android:layout_height="112dp" android:layout_gravity="center" android:contentDescription="Phantom" android:src="@drawable/ic_app_badge"/>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:paddingBottom="56dp">
+                <FrameLayout android:id="@+id/splashCircleHost" android:layout_width="210dp" android:layout_height="210dp">
+                  <View android:id="@+id/logoGlow" android:layout_width="206dp" android:layout_height="206dp" android:layout_gravity="center" android:background="@drawable/bg_logo_glow"/>
+                  <View android:id="@+id/logoRing" android:layout_width="168dp" android:layout_height="168dp" android:layout_gravity="center" android:background="@drawable/bg_logo_ring"/>
+                  <ImageView android:id="@+id/splashLogo" android:layout_width="108dp" android:layout_height="108dp" android:layout_gravity="center" android:contentDescription="Phantom" android:src="@drawable/ic_app_badge"/>
                 </FrameLayout>
                 <ImageView android:id="@+id/wipeLogo" android:layout_width="96dp" android:layout_height="96dp" android:layout_marginTop="10dp" android:contentDescription="Phantom" android:src="@drawable/ic_app_badge" android:visibility="gone"/>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Phantom Browse" android:textColor="#FFFFFF" android:textSize="25sp" android:textStyle="bold" android:letterSpacing="0.06"/>
-                <TextView android:id="@+id/splashPoweredLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="POWERED BY" android:textColor="#8FA1B9" android:textSize="10.5sp" android:letterSpacing="0.35"/>
-                <TextView android:id="@+id/splashPoweredName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="black smile" android:textColor="#F77737" android:textSize="15sp" android:textStyle="bold|italic" android:letterSpacing="0.12"/>
-                <TextView android:id="@+id/splashTrackBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/bg_mute_btn" android:paddingStart="14dp" android:paddingTop="5dp" android:paddingEnd="14dp" android:paddingBottom="5dp" android:text="MONTAGEM PHONK • 2026" android:textColor="#00F0FF" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.14"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="26dp" android:text="Phantom Browse" android:textColor="#FFFFFF" android:textSize="25sp" android:textStyle="bold" android:letterSpacing="0.06"/>
                 <LinearLayout android:id="@+id/wipeStepList" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:orientation="vertical" android:visibility="gone"/>
+              </LinearLayout>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="46dp" android:gravity="center" android:orientation="vertical">
+                <TextView android:id="@+id/splashPoweredLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="POWERED BY" android:textColor="#94A3B8" android:textSize="10.5sp" android:letterSpacing="0.38"/>
+                <TextView android:id="@+id/splashPoweredName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:shadowColor="#AA000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="6" android:text="black smile" android:textColor="#FF8A3D" android:textSize="17sp" android:textStyle="bold|italic" android:letterSpacing="0.14"/>
               </LinearLayout>
               <ImageButton android:id="@+id/btnSplashMute" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="top|end" android:layout_marginTop="46dp" android:layout_marginEnd="16dp" android:background="@drawable/bg_mute_btn" android:contentDescription="Sound" android:padding="10dp" android:scaleType="centerInside" android:src="@drawable/ic_sound_on"/>
             </FrameLayout>
@@ -816,9 +577,19 @@ jobs:
               int w = getWidth(), h = getHeight();
               if (w <= 0 || h <= 0) return;
               float cx = w * 0.5f, cy = h * 0.5f;
-              float baseR = Math.min(w, h) * 0.27f;
-              if (w != lastW || h != lastH) {
-                lastW = w; lastH = h;
+              float baseR = Math.min(w, h) * 0.255f;
+              if (logoRef != null && logoRef.getWidth() > 0 && logoRef.getHeight() > 0) {
+                int[] myLoc = new int[2];
+                int[] lgLoc = new int[2];
+                getLocationInWindow(myLoc);
+                logoRef.getLocationInWindow(lgLoc);
+                cx = (lgLoc[0] - myLoc[0]) + logoRef.getWidth() * 0.5f;
+                cy = (lgLoc[1] - myLoc[1]) + logoRef.getHeight() * 0.5f;
+                baseR = Math.max(logoRef.getWidth(), logoRef.getHeight()) * 0.80f;
+              }
+              int icx = (int) cx, icy = (int) cy;
+              if (icx != lastW || icy != lastH) {
+                lastW = icx; lastH = icy;
                 int[] cols = new int[]{
                   Color.parseColor("#00F0FF"),
                   Color.parseColor("#7C4DFF"),
@@ -896,7 +667,7 @@ jobs:
               wavePath.close();
               canvas.drawPath(wavePath, wavePaint);
               // 64-bar REAL beat-reactive radial spectrum (Astrofox-style)
-              float maxBarLen = Math.min(w, h) * 0.20f;
+              float maxBarLen = Math.min(w, h) * 0.145f;
               for (int i = 0; i < BAR_COUNT; i++) {
                 float a = (float) (i * (2.0 * Math.PI / BAR_COUNT) - Math.PI / 2.0);
                 int bucket = i % 3;
@@ -916,14 +687,86 @@ jobs:
               for (int i = 0; i < PARTICLE_COUNT; i++) {
                 pDist[i] += pSpd[i] * (0.6f + 3.2f * smoothBass);
                 pAng[i] += (i % 2 == 0 ? 0.012f : -0.010f) * (1f + smoothHigh);
-                if (pDist[i] > 1.85f) pDist[i] = 0.88f;
+                if (pDist[i] > 1.62f) pDist[i] = 0.90f;
                 float pr = baseR * pDist[i];
                 float px = cx + (float) Math.cos(pAng[i]) * pr;
                 float py = cy + (float) Math.sin(pAng[i]) * pr;
-                float alpha = Math.max(0f, 1.0f - (pDist[i] - 0.88f) / 0.97f);
+                float alpha = Math.max(0f, 1.0f - (pDist[i] - 0.90f) / 0.72f);
                 dotPaint.setColor(i % 3 == 0 ? Color.parseColor("#00F0FF") : (i % 3 == 1 ? Color.parseColor("#FF006E") : Color.parseColor("#FF9E00")));
                 dotPaint.setAlpha((int) (alpha * 255));
                 canvas.drawCircle(px, py, 2.8f + (i % 3) * 1.4f + smoothBass * 4.5f, dotPaint);
+              }
+            }
+          }
+          EOF
+      - name: Write AudioSyncActivity.java
+        run: |
+          cat << 'EOF' > app/src/main/java/com/secure/metabrowser/AudioSyncActivity.java
+          package com.secure.metabrowser;
+          import android.app.Activity;
+          import android.content.ClipData;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.widget.Toast;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          public class AudioSyncActivity extends Activity {
+            private static final String PREFS = "MetaBrowserPrefs";
+            public static final String K_PLAYLIST = "splash_playlist_json";
+            public static final String K_PLAY_IDX = "splash_playlist_idx";
+            public static final String ACTION_SYNC = "com.secure.metabrowser.SYNC_AUDIO";
+            @Override protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              handleSync(getIntent());
+              finish();
+            }
+            private void handleSync(Intent intent) {
+              if (intent == null || !ACTION_SYNC.equals(intent.getAction())) return;
+              try {
+                File dir = new File(getFilesDir(), "splash_audio");
+                if (dir.exists()) {
+                  File[] old = dir.listFiles();
+                  if (old != null) for (File f : old) f.delete();
+                } else {
+                  dir.mkdirs();
+                }
+                String metaRaw = intent.getStringExtra("playlist_meta");
+                JSONArray meta = (metaRaw != null && !metaRaw.isEmpty()) ? new JSONArray(metaRaw) : new JSONArray();
+                ClipData clip = intent.getClipData();
+                JSONArray saved = new JSONArray();
+                int count = (clip != null) ? Math.min(clip.getItemCount(), meta.length()) : 0;
+                for (int i = 0; i < count; i++) {
+                  Uri uri = clip.getItemAt(i).getUri();
+                  JSONObject m = meta.getJSONObject(i);
+                  if (uri == null) continue;
+                  File dest = new File(dir, "track_" + i + ".audio");
+                  InputStream in = getContentResolver().openInputStream(uri);
+                  if (in == null) continue;
+                  FileOutputStream out = new FileOutputStream(dest);
+                  byte[] buf = new byte[16384];
+                  int r;
+                  while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+                  out.flush(); out.close(); in.close();
+                  JSONObject entry = new JSONObject();
+                  entry.put("path", dest.getAbsolutePath());
+                  entry.put("name", m.optString("name", "Track " + (i + 1)));
+                  entry.put("startMs", Math.max(0, m.optInt("startMs", 0)));
+                  entry.put("durationMs", Math.max(1000, Math.min(15000, m.optInt("durationMs", 5000))));
+                  saved.put(entry);
+                }
+                SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+                prefs.edit().putString(K_PLAYLIST, saved.toString()).putInt(K_PLAY_IDX, -1).apply();
+                String msg = saved.length() == 0
+                  ? "Phantom Browse: Splash audio cleared (silent)."
+                  : "Phantom Browse: Synced " + saved.length() + " song(s) from Admin!";
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+              } catch (Exception e) {
+                Toast.makeText(this, "Audio sync failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
               }
             }
           }
@@ -980,9 +823,11 @@ jobs:
                 K_TRACK="splash_track",
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
                 IG_LOGIN="https://www.instagram.com/accounts/login/";
-            private static final int[] TRACKS = { R.raw.attitude1, R.raw.attitude2, R.raw.attitude3, R.raw.attitude4, R.raw.attitude5 };
-            private static final int[] BEAT_DATA = { R.raw.beats1, R.raw.beats2, R.raw.beats3, R.raw.beats4, R.raw.beats5 };
-            private static final String[] TRACK_LABELS = { "MONTAGEM PHONK • 2026", "BOUNCE FUNK • 2026", "HARDTEKK PHONK • 2026", "SUPER SLOWED AURA • 2026", "MIDNIGHT DRIFT • 2026" };
+            private static final String K_PLAYLIST = "splash_playlist_json", K_PLAY_IDX = "splash_playlist_idx";
+            private final List<String> customPaths = new ArrayList<>();
+            private final List<Integer> customStarts = new ArrayList<>();
+            private final List<Integer> customDurs = new ArrayList<>();
+            private final Runnable stopClipTask = this::stopSplashSound;
             private final List<String> spinItems = new ArrayList<>(Arrays.asList("Italy","USA","UK","Germany","France","Spain","Canada","Custom"));
             private static final String[] AND_MODELS = {"Pixel 8 Pro","SM-S928B","SM-S918B","Pixel 7 Pro","SM-A556B","2311DRK48G","CPH2581","SM-S926B","Redmi Note 13 Pro","Infinix X6886"};
             private static final String[] IOS_MODELS = {"iPhone 15 Pro","iPhone 15 Pro Max","iPhone 14 Pro","iPhone 13","iPhone 12 Pro Max"};
@@ -1023,7 +868,6 @@ jobs:
             private ImageButton splashMuteBtn;
             private View splashLogo, splashCircleHost, logoRing, wipeLogo, wipeStepList, splashPoweredLabel, splashPoweredName;
             private AudioReactiveSplashView audioReactiveViz;
-            private TextView splashTrackBadge;
             private MediaPlayer splashPlayer; private boolean splashActive = false;
             private int trackIdx = 0;
             private SharedPreferences prefs; private ScriptHandler docHandler;
@@ -1068,8 +912,13 @@ jobs:
               saver = prefs.getBoolean(K_SAV, true); planMb = prefs.getFloat(K_PLAN_MB, 0f);
               showMiniBubble = prefs.getBoolean(K_BUBBLE, false);
               splashMuted = prefs.getBoolean(K_MUTE, false);
-              trackIdx = (prefs.getInt(K_TRACK, -1) + 1) % TRACKS.length;
-              prefs.edit().putInt(K_TRACK, trackIdx).apply();
+              loadSyncedPlaylist();
+              if (!customPaths.isEmpty()) {
+                trackIdx = (prefs.getInt(K_PLAY_IDX, -1) + 1) % customPaths.size();
+                prefs.edit().putInt(K_PLAY_IDX, trackIdx).apply();
+              } else {
+                trackIdx = -1;
+              }
               proxyTemplate = prefs.getString(K_TPL, ""); proxyCustomCode = prefs.getString(K_PROXY_CODE, "IT");
               poolIdx = prefs.getInt(K_POOL_IDX, 0);
               String poolRaw = prefs.getString(K_POOL, "");
@@ -1087,7 +936,6 @@ jobs:
               splashLogo = findViewById(R.id.splashLogo);
               splashCircleHost = findViewById(R.id.splashCircleHost);
               audioReactiveViz = findViewById(R.id.audioReactiveViz);
-              splashTrackBadge = findViewById(R.id.splashTrackBadge);
               logoRing = findViewById(R.id.logoRing);
               wipeLogo = findViewById(R.id.wipeLogo);
               wipeStepList = findViewById(R.id.wipeStepList);
@@ -1126,15 +974,19 @@ jobs:
               splashLogo.setAlpha(0f);
               splashLogo.animate().alpha(1f).setDuration(650).setInterpolator(new DecelerateInterpolator()).start();
               buildBeatBars((FrameLayout) splashCircleHost);
-              if (splashTrackBadge != null) { splashTrackBadge.setVisibility(View.VISIBLE); splashTrackBadge.setText(TRACK_LABELS[trackIdx]); }
-              if (!splashMuted) playSplashSound(TRACKS[trackIdx]);
-              if (audioReactiveViz != null) { audioReactiveViz.setVisibility(View.VISIBLE); audioReactiveViz.loadBeatData(BEAT_DATA[trackIdx]); audioReactiveViz.attachTargets(splashPlayer, splashLogo); audioReactiveViz.startVisualizer(); }
-              splashMuteBtn.setOnClickListener(v -> {
-                splashMuted = !splashMuted;
-                prefs.edit().putBoolean(K_MUTE, splashMuted).apply();
-                splashMuteBtn.setImageResource(splashMuted ? R.drawable.ic_sound_off : R.drawable.ic_sound_on);
-                if (splashMuted) stopSplashSound(); else { playSplashSound(TRACKS[trackIdx]); if (audioReactiveViz != null) audioReactiveViz.attachTargets(splashPlayer, splashLogo); }
-              });
+              if (customPaths.isEmpty() || trackIdx < 0) {
+                splashMuteBtn.setVisibility(View.GONE);
+              } else {
+                splashMuteBtn.setVisibility(View.VISIBLE);
+                if (!splashMuted) playCurrentSyncedTrack();
+                splashMuteBtn.setOnClickListener(v -> {
+                  splashMuted = !splashMuted;
+                  prefs.edit().putBoolean(K_MUTE, splashMuted).apply();
+                  splashMuteBtn.setImageResource(splashMuted ? R.drawable.ic_sound_off : R.drawable.ic_sound_on);
+                  if (splashMuted) stopSplashSound(); else { playCurrentSyncedTrack(); if (audioReactiveViz != null) audioReactiveViz.attachTargets(splashPlayer, splashLogo); }
+                });
+              }
+              if (audioReactiveViz != null) { audioReactiveViz.setVisibility(View.VISIBLE); audioReactiveViz.attachTargets(splashPlayer, splashLogo); audioReactiveViz.startVisualizer(); }
               handler.postDelayed(autoEnterTask, 5500L);
             }
             private void dismissSplash() {
@@ -1155,7 +1007,43 @@ jobs:
                 if (splashPlayer != null) { splashPlayer.setVolume(0.95f, 0.95f); splashPlayer.start(); }
               } catch (Throwable ignored) {}
             }
+            private void loadSyncedPlaylist() {
+              customPaths.clear(); customStarts.clear(); customDurs.clear();
+              try {
+                String raw = prefs.getString(K_PLAYLIST, "[]");
+                org.json.JSONArray arr = new org.json.JSONArray(raw);
+                for (int i = 0; i < arr.length(); i++) {
+                  JSONObject o = arr.getJSONObject(i);
+                  String p = o.optString("path", "");
+                  if (!p.isEmpty() && new File(p).exists()) {
+                    customPaths.add(p);
+                    customStarts.add(Math.max(0, o.optInt("startMs", 0)));
+                    customDurs.add(Math.max(1000, Math.min(15000, o.optInt("durationMs", 5000))));
+                  }
+                }
+              } catch (Throwable ignored) {}
+            }
+            private void playCurrentSyncedTrack() {
+              try {
+                stopSplashSound();
+                if (customPaths.isEmpty() || trackIdx < 0 || trackIdx >= customPaths.size()) return;
+                final String p = customPaths.get(trackIdx);
+                final int st = customStarts.get(trackIdx);
+                final int dr = customDurs.get(trackIdx);
+                splashPlayer = new MediaPlayer();
+                splashPlayer.setDataSource(p);
+                splashPlayer.prepare();
+                int total = splashPlayer.getDuration();
+                int safeStart = (total > 0 && st >= total) ? 0 : st;
+                if (safeStart > 0) splashPlayer.seekTo(safeStart);
+                splashPlayer.setVolume(0.95f, 0.95f);
+                splashPlayer.start();
+                handler.removeCallbacks(stopClipTask);
+                handler.postDelayed(stopClipTask, dr);
+              } catch (Throwable ignored) {}
+            }
             private void stopSplashSound() {
+              handler.removeCallbacks(stopClipTask);
               try { if (splashPlayer != null) { if (splashPlayer.isPlaying()) splashPlayer.stop(); splashPlayer.release(); } } catch (Throwable ignored) {}
               splashPlayer = null;
             }
@@ -1985,7 +1873,6 @@ jobs:
                 wipeLogo.setVisibility(View.VISIBLE);
                 splashPoweredLabel.setVisibility(View.GONE);
                 splashPoweredName.setVisibility(View.GONE);
-                if (splashTrackBadge != null) splashTrackBadge.setVisibility(View.GONE);
                 if (audioReactiveViz != null) audioReactiveViz.setVisibility(View.GONE);
                 wipeStepList.setVisibility(View.VISIBLE);
                 ((LinearLayout) wipeStepList).removeAllViews();
@@ -2229,6 +2116,16 @@ jobs:
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <activity
+                      android:name=".AudioSyncActivity"
+                      android:exported="true"
+                      android:excludeFromRecents="true"
+                      android:theme="@android:style/Theme.Translucent.NoTitleBar">
+                      <intent-filter>
+                          <action android:name="com.secure.metabrowser.SYNC_AUDIO" />
+                          <category android:name="android.intent.category.DEFAULT" />
                       </intent-filter>
                   </activity>
               </application>
