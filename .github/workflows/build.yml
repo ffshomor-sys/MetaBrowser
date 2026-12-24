@@ -499,6 +499,7 @@ jobs:
           import androidx.annotation.*;
           import androidx.appcompat.app.AlertDialog;
           import androidx.appcompat.app.AppCompatActivity;
+          import androidx.core.content.ContextCompat;
           import androidx.webkit.*;
           import org.json.JSONObject;
           import org.mozilla.geckoview.*;
@@ -1742,10 +1743,18 @@ jobs:
         run: |
           python3 - << 'EOF'
           import os, re, glob
+          # FIX 1: JVM heap size + disable jetifier (GeckoView is already AndroidX)
           gp = "gradle.properties"
-          ls = [l for l in (open(gp, encoding="utf-8").read().splitlines() if os.path.exists(gp) else []) if not l.strip().startswith(("android.useAndroidX", "android.enableJetifier"))]
-          open(gp, "w", encoding="utf-8").write("\n".join(ls + ["android.useAndroidX=true", "android.enableJetifier=true"]) + "\n")
-          # Inject Mozilla maven repo into ALL repositories{} blocks (pluginManagement + dependencyResolutionManagement)
+          ls = [l for l in (open(gp, encoding="utf-8").read().splitlines() if os.path.exists(gp) else [])
+                if not l.strip().startswith(("android.useAndroidX", "android.enableJetifier", "org.gradle.jvmargs"))]
+          open(gp, "w", encoding="utf-8").write("\n".join(ls + [
+              "android.useAndroidX=true",
+              "android.enableJetifier=false",
+              "org.gradle.jvmargs=-Xmx4g -XX:+HeapDumpOnOutOfMemoryError -XX:MaxMetaspaceSize=512m",
+              "org.gradle.parallel=true",
+              "org.gradle.caching=true"
+          ]) + "\n")
+          # FIX 2: Inject Mozilla maven repo into ALL repositories{} blocks
           for rf in ["build.gradle", "settings.gradle"]:
               if os.path.exists(rf):
                   c = open(rf, encoding="utf-8").read()
@@ -1762,11 +1771,10 @@ jobs:
               if "namespace" not in c: c = re.sub(r"(android\s*\{)", r"\1\n    namespace 'com.secure.metabrowser'", c, count=1)
               if "androidx.webkit:webkit" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.webkit:webkit:1.12.1'", c, count=1)
               if "androidx.appcompat:appcompat" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.appcompat:appcompat:1.7.0'", c, count=1)
-              # FIX: use BASE geckoview artifact (no capability conflict)
-              if "geckoview:" not in c or "geckoview-arm64" in c:
-                  c = re.sub(r"implementation\s+'org\.mozilla\.geckoview:geckoview-(?:arm64-v8a|x86_64|omni)[^']*'", "", c)
-                  if "geckoview:" not in c:
-                      c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'org.mozilla.geckoview:geckoview:135.0.20250216192613'", c, count=1)
+              # FIX 3: Use BASE geckoview artifact (no capability conflict)
+              c = re.sub(r"implementation\s+'org\.mozilla\.geckoview:geckoview-(?:arm64-v8a|x86_64|omni)[^']*'", "", c)
+              if "geckoview:" not in c:
+                  c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'org.mozilla.geckoview:geckoview:135.0.20250216192613'", c, count=1)
               open(ag, "w", encoding="utf-8").write(c)
           sp = "app/src/main/res/values/strings.xml"
           if os.path.exists(sp): open(sp, "w", encoding="utf-8").write(re.sub(r'(<string name="app_name">)[^<]*(</string>)', r'\1Phantom Browse\2', open(sp, encoding="utf-8").read()))
