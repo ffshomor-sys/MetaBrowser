@@ -30,7 +30,6 @@ jobs:
           def w(p, s):
               os.makedirs(os.path.dirname(p), exist_ok=True)
               open(p, "w", encoding="utf-8").write(s.lstrip("\n"))
-          # ---------- Splash chime sound (auto-generated, pleasant arpeggio) ----------
           sr = 22050
           notes = [523.25, 659.25, 783.99, 1046.50]
           frames = []
@@ -46,7 +45,6 @@ jobs:
           wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
           wf.writeframes(struct.pack("<" + "h" * len(frames), *frames))
           wf.close()
-          # ---------- Vector icons ----------
           w("app/src/main/res/drawable/ic_copy.xml", """
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="12dp" android:height="12dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:fillColor="#FFFFFF" android:pathData="M16,1H4C2.9,1 2,1.9 2,3v14h2V3h12V1zM19,5H8C6.9,5 6,5.9 6,7v14c0,1.1 0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7C21,5.9 20.1,5 19,5zM19,21H8V7h11V21z"/>
@@ -112,7 +110,6 @@ jobs:
           for fd, sz in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
               make_png(sz, f"app/src/main/res/{fd}/ic_launcher.png")
               make_png(sz, f"app/src/main/res/{fd}/ic_launcher_round.png")
-          # ---------- Shapes ----------
           w("app/src/main/res/drawable/bg_spinner_pill.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1A202C"/><stroke android:width="1dp" android:color="#2D3748"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_dark.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1E2533"/><stroke android:width="1dp" android:color="#313B4F"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_proxy_on.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270"/><stroke android:width="1dp" android:color="#69F0AE"/><corners android:radius="10dp"/></shape>')
@@ -128,7 +125,6 @@ jobs:
           w("app/src/main/res/drawable/bg_enter_btn.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45"/><stroke android:width="1.5dp" android:color="#FFB199"/><corners android:radius="26dp"/></shape>')
           w("app/src/main/res/drawable/bg_mute_btn.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#33FFFFFF"/><stroke android:width="1dp" android:color="#55FFFFFF"/><corners android:radius="22dp"/></shape>')
           w("app/src/main/res/drawable/eq_bar.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#7C4DFF" android:endColor="#F77737" android:angle="90"/><corners android:radius="3dp"/></shape>')
-          # ---------- Layout ----------
           w("app/src/main/res/layout/activity_main.xml", """<?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B10">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
@@ -583,7 +579,6 @@ jobs:
                 clearSysProxy(() -> loadUrl(igUrl()));
               }
             }
-            // ---------- SPLASH ----------
             private void showSplashScreen() {
               if (startupSplashOverlay == null) return;
               splashActive = true;
@@ -630,10 +625,14 @@ jobs:
               for (int i = 0; i < bars.length; i++) {
                 final View b = bars[i]; if (b == null) continue;
                 b.setScaleY(0.3f);
-                b.animate().scaleY(1f).setDuration(durs[i]).setRepeatCount(-1).setRepeatMode(android.view.animation.Animation.REVERSE).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
+                android.animation.ObjectAnimator oa = android.animation.ObjectAnimator.ofFloat(b, "scaleY", 0.3f, 1f);
+                oa.setDuration(durs[i]);
+                oa.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                oa.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                oa.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+                oa.start();
               }
             }
-            // ---------- ENGINE SWITCH ----------
             private void setupEngineSwitch() {
               btnEnginePhantom.setOnClickListener(v -> setEngine(false));
               btnEngineFirefox.setOnClickListener(v -> setEngine(true));
@@ -1425,7 +1424,6 @@ jobs:
                     return;
                   }
                   proxyDead = false; exitIp = fIp + (fCc.isEmpty() ? "" : " (" + fCc + ")"); lastPingMs = ping + "ms";
-                  // AUTO COUNTRY-PROFILE LOCK: match browser TZ/Lang to real IP country
                   if (S_AUTO.equals(syncMode) && !fCc.isEmpty() && CMAP.containsKey(fCc) && !fCc.equals(curCode)) {
                     applyBrowserCodeOrName(fCc, true);
                     syncSpin(fCc);
@@ -1489,11 +1487,9 @@ jobs:
               cm.removeAllCookies(v -> runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 cm.flush();
-                // NEW PHONE: full fingerprint rotation (model, HW, memory, screen, canvas, audio)
                 randomizeFp();
                 webView.getSettings().setUserAgentString(ua);
                 regDocScript();
-                // NEW IP: rotate proxy pool if available
                 boolean rotated = false;
                 if (proxyPool.size() > 1) {
                   poolIdx = (poolIdx + 1) % proxyPool.size();
@@ -1639,7 +1635,6 @@ jobs:
               if "phantom_bg" not in cc and "</resources>" in cc: open(cp, "w", encoding="utf-8").write(cc.replace("</resources>", '    <color name="phantom_bg">#090B10</color>\n</resources>'))
           else:
               os.makedirs("app/src/main/res/values", exist_ok=True); open(cp, "w", encoding="utf-8").write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="phantom_bg">#090B10</color></resources>\n')
-          # ---------- Write a clean, valid AndroidManifest.xml (no regex patching) ----------
           mf = "app/src/main/AndroidManifest.xml"
           theme = "@style/AppTheme"
           if os.path.exists(mf):
