@@ -416,6 +416,8 @@ jobs:
         run: |
           cat << 'EOF' > app/src/main/java/com/secure/metabrowser/MainActivity.java
           package com.secure.metabrowser;
+          import android.animation.ObjectAnimator;
+          import android.animation.ValueAnimator;
           import android.annotation.SuppressLint;
           import android.content.*;
           import android.graphics.*;
@@ -490,6 +492,7 @@ jobs:
             private final ExecutorService pQueue = Executors.newSingleThreadExecutor(), ipExec = Executors.newSingleThreadExecutor();
             private final Handler handler = new Handler(Looper.getMainLooper());
             private final Random rng = new Random();
+            private final List<ObjectAnimator> eqAnims = new ArrayList<>();
             private WebView webView; private Spinner spinner; private ArrayAdapter<String> spinAd;
             private TextView txtStatus, txtLoading, btnBubbleStop, btnBubbleDismiss;
             private Button btnProxyTop, btnEnginePhantom, btnEngineFirefox;
@@ -601,7 +604,7 @@ jobs:
               if (!splashActive) return;
               splashActive = false;
               handler.removeCallbacks(autoEnterTask);
-              stopSplashSound();
+              stopSplashSound(); stopEqAnim();
               if (startupSplashOverlay != null) {
                 startupSplashOverlay.animate().alpha(0f).setDuration(350).withEndAction(() -> {
                   if (startupSplashOverlay != null) startupSplashOverlay.setVisibility(View.GONE);
@@ -620,18 +623,23 @@ jobs:
               splashPlayer = null;
             }
             private void startEqAnim() {
+              stopEqAnim();
               final View[] bars = {eq1, eq2, eq3, eq4, eq5};
               final int[] durs = {420, 560, 380, 620, 480};
               for (int i = 0; i < bars.length; i++) {
                 final View b = bars[i]; if (b == null) continue;
-                b.setScaleY(0.3f);
-                android.animation.ObjectAnimator oa = android.animation.ObjectAnimator.ofFloat(b, "scaleY", 0.3f, 1f);
-                oa.setDuration(durs[i]);
-                oa.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                oa.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                oa.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-                oa.start();
+                ObjectAnimator a = ObjectAnimator.ofFloat(b, "scaleY", 0.3f, 1f);
+                a.setDuration(durs[i]);
+                a.setRepeatCount(ValueAnimator.INFINITE);
+                a.setRepeatMode(ValueAnimator.REVERSE);
+                a.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+                a.start();
+                eqAnims.add(a);
               }
+            }
+            private void stopEqAnim() {
+              for (ObjectAnimator a : eqAnims) { try { a.cancel(); } catch (Throwable ignored) {} }
+              eqAnims.clear();
             }
             private void setupEngineSwitch() {
               btnEnginePhantom.setOnClickListener(v -> setEngine(false));
@@ -1427,7 +1435,7 @@ jobs:
                   if (S_AUTO.equals(syncMode) && !fCc.isEmpty() && CMAP.containsKey(fCc) && !fCc.equals(curCode)) {
                     applyBrowserCodeOrName(fCc, true);
                     syncSpin(fCc);
-                    Toast.makeText(this, "🔒 Profile locked to IP country: " + fCc + " (" + curTz + ")", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Profile locked to IP country: " + fCc + " (" + curTz + ")", Toast.LENGTH_LONG).show();
                   }
                   updateStatus();
                   updateFloatingBubbleState();
@@ -1505,12 +1513,12 @@ jobs:
                 } else {
                   saveBytes();
                   if (rotated && planMb != 0f && !proxyTemplate.isEmpty()) {
-                    startProxy(true, () -> { hideLoading(); Toast.makeText(this, "📱 New Phone + 🌐 New IP: " + model, Toast.LENGTH_LONG).show(); });
+                    startProxy(true, () -> { hideLoading(); Toast.makeText(this, "New Phone + New IP: " + model, Toast.LENGTH_LONG).show(); });
                   } else {
                     updateStatus();
                   }
                 }
-                if (!rotated) Toast.makeText(this, "📱 New Phone: " + model + " — Wiped & Cleaned 100%", Toast.LENGTH_LONG).show();
+                if (!rotated) Toast.makeText(this, "New Phone: " + model + " — Wiped & Cleaned 100%", Toast.LENGTH_LONG).show();
                 handler.postDelayed(() -> loadUrl(igUrl()), 900L);
               }));
             }
@@ -1599,7 +1607,7 @@ jobs:
             @Override protected void onPause() { super.onPause(); saveBytes(); stopSplashSound(); if (webView != null) { webView.onPause(); webView.pauseTimers(); } }
             @Override protected void onResume() { super.onResume(); if (webView != null) { webView.onResume(); webView.resumeTimers(); } }
             @SuppressWarnings("deprecation") @Override public void onBackPressed() { if (splashActive) { dismissSplash(); return; } if (webView != null && webView.canGoBack() && !engineFirefox) webView.goBack(); else super.onBackPressed(); }
-            @Override protected void onDestroy() { super.onDestroy(); saveBytes(); stopSplashSound(); handler.removeCallbacksAndMessages(null); bridge.stopBridge(); pQueue.shutdownNow(); ipExec.shutdownNow(); }
+            @Override protected void onDestroy() { super.onDestroy(); saveBytes(); stopSplashSound(); stopEqAnim(); handler.removeCallbacksAndMessages(null); bridge.stopBridge(); pQueue.shutdownNow(); ipExec.shutdownNow(); }
           }
           EOF
       - name: Configure Gradle, AGP 8.7.3, Manifest, and SDK 35
@@ -1642,7 +1650,7 @@ jobs:
               mt = re.search(r'android:theme="([^"]+)"', old)
               if mt: theme = mt.group(1)
           os.makedirs("app/src/main", exist_ok=True)
-          open(mf, "w", encoding="utf-8").write('''<?xml version="1.0" encoding="utf-8"?>
+          manifest = '''<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -1663,14 +1671,14 @@ jobs:
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:supportsRtl="true"
                   android:usesCleartextTraffic="true"
-                  android:theme="''' + theme + '''">
+                  android:theme="THEME_PLACEHOLDER">
                   <activity
                       android:name=".MainActivity"
                       android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
                       android:exported="true"
                       android:launchMode="singleTask"
                       android:windowSoftInputMode="adjustResize"
-                      android:theme="''' + theme + '''">
+                      android:theme="THEME_PLACEHOLDER">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -1678,7 +1686,10 @@ jobs:
                   </activity>
               </application>
           </manifest>
-          '''.replace("          ", ""))
+          '''
+          manifest = manifest.replace("THEME_PLACEHOLDER", theme)
+          lines = [ln[10:] if ln.startswith("          ") else ln for ln in manifest.split("\n")]
+          open(mf, "w", encoding="utf-8").write("\n".join(lines))
           EOF
       - name: Accept Android SDK Licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
