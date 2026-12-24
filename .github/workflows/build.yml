@@ -20,17 +20,18 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - name: Unzip and prepare resources, icons, layout, sounds, splash face
+      - name: Unzip and prepare resources, icons, layout, 5 attitude tracks
         run: |
           unzip -o MetaBrowser.zip
           rm -rf app/src/main/res/mipmap-* app/src/main/res/drawable*/ic_launcher*
-          mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/res/drawable-nodpi app/src/main/res/raw app/src/main/res/mipmap-anydpi-v26 app/src/main/res/mipmap-anydpi-v33 app/src/main/java/com/secure/metabrowser
+          mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/res/raw app/src/main/res/mipmap-anydpi-v26 app/src/main/res/mipmap-anydpi-v33 app/src/main/java/com/secure/metabrowser
           python3 - << 'PYEOF'
           import os, struct, zlib, wave, math, random
           def w(p, s):
               os.makedirs(os.path.dirname(p), exist_ok=True)
               open(p, "w", encoding="utf-8").write(s.lstrip("\n"))
-          def save_wav(path, samples, sr=22050):
+          SR = 32000
+          def save_wav(path, samples, sr=SR):
               wf = wave.open(path, "wb")
               wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
               wf.writeframes(struct.pack("<" + "h" * len(samples), *samples))
@@ -40,104 +41,164 @@ jobs:
               ihdr = struct.pack("!IIBBBBB", S, S, 8, 6, 0, 0, 0)
               os.makedirs(os.path.dirname(path), exist_ok=True)
               open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + ck(b"IHDR", ihdr) + ck(b"IDAT", zlib.compress(b"".join(rows), 9)) + ck(b"IEND", b""))
-          # ---------- SPLASH FACE (faithful circular silhouette: hat + grin) ----------
-          S = 512; aa = 3.0 / S
-          def cov(d):
-              t = 0.5 - d / aa
-              return 0.0 if t <= 0 else (1.0 if t >= 1 else t)
-          def ell(px, py, cx, cy, rx, ry, rot=0.0):
-              x = px - cx; y = py - cy
-              if rot:
-                  c = math.cos(rot); s = math.sin(rot); x, y = c * x + s * y, -s * x + c * y
-              return (math.hypot(x / rx, y / ry) - 1.0) * min(rx, ry)
-          def box(px, py, cx, cy, hx, hy, r=0.0):
-              x = abs(px - cx) - hx + r; y = abs(py - cy) - hy + r
-              return math.hypot(max(x, 0), max(y, 0)) + min(max(x, y), 0) - r
-          def smin(a, b, k=0.03):
-              h = max(k - abs(a - b), 0) / k
-              return min(a, b) - h * h * k * 0.25
-          def over(dst, src, sa):
-              r, g, b, a = dst
-              if sa <= 0: return dst
-              na = sa + a * (1 - sa)
-              if na <= 0: return (0.0, 0.0, 0.0, 0.0)
-              return ((src[0] * sa + r * a * (1 - sa)) / na,
-                      (src[1] * sa + g * a * (1 - sa)) / na,
-                      (src[2] * sa + b * a * (1 - sa)) / na, na)
-          rows = []
-          for y in range(S):
-              py = (y + 0.5) / S * 2 - 1
-              row = bytearray()
-              for x in range(S):
-                  px = (x + 0.5) / S * 2 - 1
-                  cC = cov(math.hypot(px, py) - 0.97)
-                  if cC <= 0:
-                      row += bytes((0, 0, 0, 0)); continue
-                  dst = (0.0, 0.0, 0.0, 0.0)
-                  dst = over(dst, (243, 243, 241), cC)
-                  for (sx, sy, srx, sry, srot, sal) in [(-0.78, -0.02, 0.24, 0.030, -0.10, 0.35), (-0.62, -0.13, 0.18, 0.022, -0.10, 0.28), (0.78, -0.16, 0.24, 0.030, -0.10, 0.35), (0.62, -0.05, 0.18, 0.022, -0.10, 0.28)]:
-                      dst = over(dst, (10, 10, 10), sal * cov(ell(px, py, sx, sy, srx, sry, srot)) * cC)
-                  crown = ell(px, py, 0, -0.42, 0.40, 0.42)
-                  brim = ell(px, py, 0, -0.10, 0.86, 0.10, -0.10)
-                  face = ell(px, py, 0, 0.06, 0.30, 0.30)
-                  neck = box(px, py, 0, 0.45, 0.11, 0.20, 0.05)
-                  torso = ell(px, py, 0, 0.95, 0.60, 0.42)
-                  sil = smin(smin(smin(crown, brim), face), smin(neck, torso))
-                  dst = over(dst, (8, 8, 8), cov(sil) * cC)
-                  grin = max(ell(px, py, 0, 0.16, 0.33, 0.18), -ell(px, py, 0, 0.07, 0.33, 0.18))
-                  gC = cov(grin) * cC
-                  dst = over(dst, (250, 250, 250), gC)
-                  teeth = 1e9
-                  for tx in (-0.20, -0.075, 0.05, 0.175):
-                      teeth = min(teeth, box(px, py, tx, 0.20, 0.012, 0.16))
-                  dst = over(dst, (8, 8, 8), cov(teeth) * gC)
-                  r, g, b, a = dst
-                  row += bytes((int(r), int(g), int(b), int(a * 255)))
-              rows.append(bytes(row))
-          save_png("app/src/main/res/drawable-nodpi/splash_face.png", rows, S)
-          # ---------- ATTITUDE BEAT (5s) ----------
-          sr = 22050; bpm = 95.0; beat = 60.0 / bpm; dur = 5.0
-          N = int(sr * dur); mix = [0.0] * N
-          def add(start, length, fn):
-              s0 = int(start * sr); n = int(length * sr)
+          # ================= 5 PREMIUM ATTITUDE TRACKS =================
+          random.seed(11)
+          def new_buf(dur): return [0.0] * int(SR * dur)
+          def add(buf, t0, length, fn):
+              s0 = int(t0 * SR); n = int(length * SR); N = len(buf)
               for i in range(n):
-                  idx = s0 + i
-                  if 0 <= idx < N: mix[idx] += fn(i / sr, length)
-          def kick(t, L):
-              f = 150.0 * math.exp(-t * 22) + 45.0
-              return 0.95 * math.exp(-t * 6.5) * math.sin(2 * math.pi * f * t)
-          def snare(t, L):
-              env = math.exp(-t * 14)
-              return 0.35 * env * math.sin(2 * math.pi * 190 * t) + 0.45 * env * (random.random() * 2 - 1)
-          def hat(t, L):
-              return 0.16 * math.exp(-t * 40) * (random.random() * 2 - 1)
-          def bass(t, L, freq):
-              env = math.exp(-t * 3.2)
-              return 0.42 * env * (math.sin(2 * math.pi * freq * t) + 0.35 * math.sin(4 * math.pi * freq * t))
-          bassline = [55.0, 55.0, 65.4, 55.0, 49.0, 55.0, 65.4, 73.4]
-          step = 0
-          while step * beat * 0.5 < dur:
-              t0 = step * beat * 0.5
-              if step % 4 == 0: add(t0, 0.3, kick)
-              if step % 8 == 4: add(t0, 0.25, snare)
-              if step % 2 == 0: add(t0, 0.08, hat)
-              if step % 2 == 1 and step % 8 != 7: add(t0, 0.05, hat)
-              if step % 2 == 0: add(t0, beat * 0.9, lambda t, L, f=bassline[(step // 2) % len(bassline)]: bass(t, L, f))
-              step += 1
-          def whoosh(t, L):
-              return 0.22 * math.sin(math.pi * t / L) * (random.random() * 2 - 1) * (t / L)
-          add(0.0, 0.9, whoosh)
-          peak = max(1e-6, max(abs(x) for x in mix))
-          save_wav("app/src/main/res/raw/splash_beat.wav", [int(max(-1, min(1, x / peak * 0.92)) * 32767) for x in mix], sr)
+                  j = s0 + i
+                  if 0 <= j < N: buf[j] += fn(i / SR, length)
+          def finish(buf, fade=0.35, gain=0.92):
+              peak = max(1e-6, max(abs(x) for x in buf)); N = len(buf); f = int(fade * SR); out = []
+              for i, x in enumerate(buf):
+                  v = math.tanh(1.25 * (x / peak * gain)) / math.tanh(1.25)
+                  if i > N - f: v *= (N - i) / f
+                  out.append(int(max(-1, min(1, v)) * 32767))
+              return out
+          def noise(): return random.random() * 2 - 1
+          def sine(f, t): return math.sin(2 * math.pi * f * t)
+          def gph(t, f0, f1, k=26.0): return 2 * math.pi * (f1 * t + (f0 - f1) * (1 - math.exp(-t * k)) / k)
+          def sub(t, f0, f1, dec=4.2, sat=1.7):
+              ph = gph(t, f0, f1)
+              return min(1.0, t / 0.006) * math.exp(-t * dec) * math.tanh(sat * (math.sin(ph) + 0.35 * math.sin(2 * ph)))
+          def kick(t, f0=150, f1=45, dec=6.5):
+              return 0.95 * math.exp(-t * dec) * math.sin(gph(t, f0, f1, 22))
+          HP = [0.0]
+          def hat(t, dec=75, amp=0.16):
+              n = noise(); v = n - HP[0]; HP[0] = n
+              return amp * math.exp(-t * dec) * v * 3
+          def snare(t, dec=14, tone=190, amp=0.45):
+              e = math.exp(-t * dec)
+              return amp * (0.35 * e * sine(tone, t) + 0.55 * e * noise())
+          def clap(t, amp=0.32):
+              s = 0.0
+              for d in (0.0, 0.011, 0.023):
+                  if t >= d: s += math.exp(-(t - d) * 55) * noise()
+              return amp * s + 0.10 * math.exp(-t * 18) * noise()
+          def bell(t, f, dec=5.5, amp=0.20):
+              e = math.exp(-t * dec)
+              return amp * e * (sine(f, t) + 0.45 * sine(f * 2.01, t) * math.exp(-t * 4) + 0.22 * sine(f * 3.02, t) * math.exp(-t * 7))
+          def saw(t, f, det=0.006, amp=0.12):
+              v = 0.0
+              for m in (1.0, 1.0 + det, 1.0 - det):
+                  x = f * m * t; v += 2 * (x - math.floor(x + 0.5))
+              return amp * v / 3
+          def padv(t, f, att=0.9, rel=3.2, amp=0.05):
+              e = min(1.0, t / att) * math.exp(-max(0.0, t - rel) * 0.9)
+              return amp * e * (sine(f, t) + 0.5 * sine(f * 1.005, t))
+          def impact(t, amp=0.9):
+              return amp * math.exp(-t * 3.2) * math.sin(gph(t, 120, 38, 14)) + 0.25 * math.exp(-t * 9) * noise()
+          def riser(t, L, amp=0.22): return amp * (t / L) ** 2 * noise()
+          def cowbell(t, f=560, dec=12, amp=0.22):
+              e = math.exp(-t * dec)
+              return amp * e * (sine(f, t) + 0.6 * sine(f * 1.5, t))
+          def pianoish(t, f, dec=6, amp=0.22):
+              e = math.exp(-t * dec)
+              return amp * e * (sine(f, t) + 0.35 * sine(2 * f, t) * math.exp(-t * 3) + 0.15 * sine(3 * f, t) * math.exp(-t * 6))
+          # 1) DARK TRAP
+          def track1():
+              dur = 6.0; b = new_buf(dur)
+              add(b, 0, 0.9, lambda t, L: impact(t)); add(b, 0, 0.55, riser)
+              beat = 60 / 140.0; st = 0.55
+              riff = [55, 55, 65.41, 55, 82.41, 55, 73.42, 65.41]; s = 0
+              while st + s * beat * 0.5 < dur - 0.2:
+                  t0 = st + s * beat * 0.5
+                  if s % 2 == 0:
+                      f = riff[(s // 2) % 8]; add(b, t0, 0.5, lambda t, L, f=f: 0.85 * sub(t, f * 1.5, f))
+                  add(b, t0, 0.09, hat)
+                  if s % 8 == 6:
+                      for j in range(3): add(b, t0 + j * beat / 6, 0.06, hat)
+                  if s % 8 in (2, 6): add(b, t0, 0.25, clap)
+                  s += 1
+              for (t0, f) in [(0.55,440),(1.15,523.25),(1.75,659.25),(2.35,523.25),(2.95,493.88),(3.55,440),(4.15,392),(4.75,440),(5.35,329.63)]:
+                  add(b, t0, 0.9, lambda t, L, f=f: bell(t, f))
+              for f in (220, 261.63, 329.63): add(b, 0.5, 5.2, lambda t, L, f=f: padv(t, f))
+              return finish(b)
+          # 2) PHONK
+          def track2():
+              dur = 6.0; b = new_buf(dur)
+              add(b, 0, 0.7, lambda t, L: impact(t, 0.8)); add(b, 0, 0.45, riser)
+              beat = 60 / 130.0; st = 0.45
+              mel = [523.25, 622.25, 523.25, 466.16, 523.25, 698.46, 622.25, 523.25]
+              bass = [43.65, 43.65, 51.91, 43.65, 58.27, 43.65, 51.91, 46.25]; s = 0
+              while st + s * beat * 0.5 < dur - 0.2:
+                  t0 = st + s * beat * 0.5
+                  add(b, t0, 0.30, lambda t, L, f=mel[s % 8]: cowbell(t, f, 14, 0.20))
+                  if s % 4 == 0:
+                      f = bass[(s // 4) % 8]; add(b, t0, 0.55, lambda t, L, f=f: 0.9 * sub(t, f * 2, f, 3.4, 2.6))
+                  if s % 4 == 2: add(b, t0, 0.22, lambda t, L: snare(t, 16, 210, 0.42))
+                  add(b, t0, 0.07, lambda t, L: hat(t, 90, 0.13))
+                  if s % 8 == 7:
+                      for j in range(4): add(b, t0 + j * beat / 8, 0.05, lambda t, L: hat(t, 110, 0.11))
+                  s += 1
+              for f in (174.61, 207.65, 261.63): add(b, 0.4, 5.3, lambda t, L, f=f: padv(t, f, 1.1, 3.0, 0.045))
+              return finish(b)
+          # 3) CINEMATIC EPIC
+          def track3():
+              dur = 6.0; b = new_buf(dur)
+              add(b, 0, 1.4, lambda t, L: impact(t, 1.0)); add(b, 0, 0.85, lambda t, L: riser(t, L, 0.26))
+              beat = 60 / 100.0; st = 0.85; s = 0
+              while st + s * beat < dur - 0.3:
+                  t0 = st + s * beat
+                  add(b, t0, 0.5, lambda t, L: kick(t, 120, 40, 5.0))
+                  if s % 2 == 1: add(b, t0, 0.45, lambda t, L: snare(t, 9, 150, 0.5))
+                  add(b, t0, 0.30, lambda t, L: 0.30 * math.exp(-t * 20) * noise())
+                  s += 1
+              for (t0, f) in [(0.85,110),(1.45,130.81),(2.05,146.83),(2.65,110),(3.25,164.81),(3.85,146.83),(4.45,130.81),(5.05,110)]:
+                  for m in (1.0, 1.5, 2.0):
+                      add(b, t0, 0.55, lambda t, L, f=f * m: 0.10 * math.exp(-t * 4.5) * saw(t, f, 0.01, 1.0))
+              add(b, 0.85, 1.2, lambda t, L: 0.8 * sub(t, 90, 32, 2.2, 2.0))
+              add(b, 3.25, 1.2, lambda t, L: 0.8 * sub(t, 90, 32, 2.2, 2.0))
+              for f in (220, 277.18, 329.63): add(b, 0.6, 5.0, lambda t, L, f=f: padv(t, f, 1.2, 3.0, 0.05))
+              return finish(b)
+          # 4) DRILL
+          def track4():
+              dur = 6.0; b = new_buf(dur)
+              add(b, 0, 0.8, lambda t, L: impact(t, 0.85)); add(b, 0, 0.5, riser)
+              beat = 60 / 140.0; st = 0.5; s = 0
+              while st + s * beat * 0.25 < dur - 0.25:
+                  t0 = st + s * beat * 0.25
+                  if s % 2 == 0: add(b, t0, 0.06, lambda t, L: hat(t, 120, 0.10))
+                  if s % 16 in (4, 12): add(b, t0, 0.22, lambda t, L: snare(t, 20, 230, 0.38))
+                  if s % 16 == 14:
+                      for j in range(3): add(b, t0 + j * beat / 12, 0.05, lambda t, L: hat(t, 140, 0.09))
+                  s += 1
+              for (off, f, L2) in [(0,55,0.45),(3,58.27,0.4),(6,49,0.5),(10,65.41,0.4),(12,55,0.5),(16,58.27,0.45),(20,49,0.5),(24,65.41,0.45)]:
+                  t0 = st + off * beat * 0.25
+                  if t0 < dur - 0.3: add(b, t0, L2 + 0.2, lambda t, LL, f=f: 0.85 * sub(t, f * 2.2, f, 3.0, 2.2))
+              for (t0, f) in [(0.5,415.30),(1.0,311.13),(1.5,349.23),(2.2,415.30),(2.8,466.16),(3.4,311.13),(4.0,349.23),(4.6,415.30),(5.2,277.18)]:
+                  add(b, t0, 0.8, lambda t, L, f=f: pianoish(t, f, 6, 0.20))
+              for f in (155.56, 207.65, 233.08): add(b, 0.45, 5.2, lambda t, L, f=f: padv(t, f, 1.0, 3.0, 0.045))
+              return finish(b)
+          # 5) HARDWAVE
+          def track5():
+              dur = 6.0; b = new_buf(dur)
+              add(b, 0, 0.7, lambda t, L: impact(t, 0.85)); add(b, 0, 0.4, lambda t, L: riser(t, L, 0.24))
+              beat = 60 / 150.0; st = 0.4
+              lead = [440, 587.33, 523.25, 659.25, 587.33, 523.25, 440, 392]; s = 0
+              while st + s * beat * 0.5 < dur - 0.2:
+                  t0 = st + s * beat * 0.5
+                  if s % 2 == 0: add(b, t0, 0.30, lambda t, L: kick(t, 170, 50, 8.0))
+                  if s % 4 == 2: add(b, t0, 0.20, lambda t, L: clap(t, 0.28))
+                  add(b, t0, 0.07, lambda t, L: hat(t, 95, 0.12))
+                  add(b, t0, 0.28, lambda t, L, f=lead[s % 8]: 0.16 * math.exp(-t * 7) * saw(t, f, 0.012, 1.0))
+                  s += 1
+              for f in (220, 293.66, 349.23): add(b, 0.35, 5.3, lambda t, L, f=f: padv(t, f, 0.8, 3.2, 0.05))
+              add(b, 0.4, 1.0, lambda t, L: 0.75 * sub(t, 110, 41, 2.6, 2.0))
+              return finish(b)
+          for i, fn in enumerate([track1, track2, track3, track4, track5], start=1):
+              save_wav(f"app/src/main/res/raw/attitude{i}.wav", fn())
+          # WIPE CHIME
           frames = []
           for f in [523.25, 659.25, 783.99, 1046.50]:
-              n = int(sr * 0.22)
+              n = int(22050 * 0.22)
               for i in range(n):
-                  t = i / sr
-                  env = min(1.0, i / (sr * 0.015), (n - i) / (sr * 0.12))
+                  t = i / 22050
+                  env = min(1.0, i / (22050 * 0.015), (n - i) / (22050 * 0.12))
                   v = 0.32 * env * math.sin(2 * math.pi * f * t) + 0.12 * env * math.sin(4 * math.pi * f * t)
                   frames.append(int(max(-1.0, min(1.0, v)) * 32767))
-          save_wav("app/src/main/res/raw/wipe_chime.wav", frames, sr)
+          save_wav("app/src/main/res/raw/wipe_chime.wav", frames, 22050)
           # ---------- Icons ----------
           w("app/src/main/res/drawable/ic_refresh.xml", """
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
@@ -213,7 +274,26 @@ jobs:
           w("app/src/main/res/drawable/bg_floating_start.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270"/><stroke android:width="1.5dp" android:color="#69F0AE"/><corners android:radius="24dp"/></shape>')
           w("app/src/main/res/drawable/bg_splash.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#000000" android:centerColor="#12081F" android:endColor="#1F0714" android:angle="315"/></shape>')
           w("app/src/main/res/drawable/bg_mute_btn.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#33FFFFFF"/><stroke android:width="1dp" android:color="#55FFFFFF"/><corners android:radius="22dp"/></shape>')
-          # ---------- Layout (single browser, no Firefox, no Enter button) ----------
+          w("app/src/main/res/drawable/bg_logo_ring.xml", """
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+            <item>
+              <shape android:shape="oval">
+                <gradient android:type="sweep" android:startColor="#7C4DFF" android:centerColor="#E1306C" android:endColor="#F77737"/>
+              </shape>
+            </item>
+            <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
+              <shape android:shape="oval">
+                <solid android:color="#08080F"/>
+                <stroke android:width="1dp" android:color="#33FFFFFF"/>
+              </shape>
+            </item>
+          </layer-list>""")
+          w("app/src/main/res/drawable/bg_logo_glow.xml", """
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="100dp"
+              android:startColor="#557C4DFF" android:centerColor="#22E1306C" android:endColor="#00000000"/>
+          </shape>""")
+          # ---------- Layout ----------
           w("app/src/main/res/layout/activity_main.xml", """<?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
@@ -247,8 +327,10 @@ jobs:
             </LinearLayout>
             <FrameLayout android:id="@+id/startupSplashOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_splash" android:clickable="true" android:elevation="24dp" android:focusable="true" android:visibility="visible">
               <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical">
-                <FrameLayout android:id="@+id/splashCircleHost" android:layout_width="196dp" android:layout_height="196dp">
-                  <ImageView android:id="@+id/splashLogo" android:layout_width="172dp" android:layout_height="172dp" android:layout_gravity="center" android:contentDescription="Phantom" android:src="@drawable/splash_face"/>
+                <FrameLayout android:id="@+id/splashCircleHost" android:layout_width="200dp" android:layout_height="200dp">
+                  <View android:id="@+id/logoGlow" android:layout_width="196dp" android:layout_height="196dp" android:layout_gravity="center" android:background="@drawable/bg_logo_glow"/>
+                  <View android:id="@+id/logoRing" android:layout_width="172dp" android:layout_height="172dp" android:layout_gravity="center" android:background="@drawable/bg_logo_ring"/>
+                  <ImageView android:id="@+id/splashLogo" android:layout_width="112dp" android:layout_height="112dp" android:layout_gravity="center" android:contentDescription="Phantom" android:src="@drawable/ic_app_badge"/>
                 </FrameLayout>
                 <ImageView android:id="@+id/wipeLogo" android:layout_width="96dp" android:layout_height="96dp" android:layout_marginTop="10dp" android:contentDescription="Phantom" android:src="@drawable/ic_app_badge" android:visibility="gone"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Phantom Browse" android:textColor="#FFFFFF" android:textSize="25sp" android:textStyle="bold" android:letterSpacing="0.06"/>
@@ -522,6 +604,7 @@ jobs:
           import android.view.*;
           import android.view.animation.AccelerateDecelerateInterpolator;
           import android.view.animation.DecelerateInterpolator;
+          import android.view.animation.LinearInterpolator;
           import android.webkit.CookieManager;
           import android.webkit.WebResourceRequest;
           import android.webkit.WebResourceResponse;
@@ -549,8 +632,10 @@ jobs:
                 K_SYNC="country_sync", K_CODE="custom_code", K_PROXY_CODE="proxy_custom_code", K_TPL="proxy_template",
                 K_ACT="proxy_active", K_SAV="data_saver", K_PLAN_MB="proxy_plan_mb", K_USED_B="proxy_used_bytes",
                 K_BUBBLE="mini_bubble_enabled", K_MUTE="splash_muted", K_POOL="proxy_pool", K_POOL_IDX="proxy_pool_idx",
+                K_TRACK="splash_track",
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
                 IG_LOGIN="https://www.instagram.com/accounts/login/";
+            private static final int[] TRACKS = { R.raw.attitude1, R.raw.attitude2, R.raw.attitude3, R.raw.attitude4, R.raw.attitude5 };
             private final List<String> spinItems = new ArrayList<>(Arrays.asList("Italy","USA","UK","Germany","France","Spain","Canada","Custom"));
             private static final String[] AND_MODELS = {"Pixel 8 Pro","SM-S928B","SM-S918B","Pixel 7 Pro","SM-A556B","2311DRK48G","CPH2581","SM-S926B","Redmi Note 13 Pro","Infinix X6886"};
             private static final String[] IOS_MODELS = {"iPhone 15 Pro","iPhone 15 Pro Max","iPhone 14 Pro","iPhone 13","iPhone 12 Pro Max"};
@@ -583,13 +668,15 @@ jobs:
             private final Handler handler = new Handler(Looper.getMainLooper());
             private final Random rng = new Random();
             private final List<ObjectAnimator> beatAnims = new ArrayList<>();
+            private final List<View> barViews = new ArrayList<>();
             private WebView webView; private Spinner spinner; private ArrayAdapter<String> spinAd;
             private TextView txtStatus, txtLoading, btnBubbleStop, btnBubbleDismiss;
             private Button btnProxyTop;
             private View loadingOverlay, floatingStopBubble, startupSplashOverlay;
             private ImageButton splashMuteBtn;
-            private View splashLogo, splashCircleHost, wipeLogo, wipeStepList, splashPoweredLabel, splashPoweredName;
+            private View splashLogo, splashCircleHost, logoRing, wipeLogo, wipeStepList, splashPoweredLabel, splashPoweredName;
             private MediaPlayer splashPlayer; private boolean splashActive = false;
+            private int trackIdx = 0;
             private SharedPreferences prefs; private ScriptHandler docHandler;
             private String curCountry="Italy", curCode="IT", curTz="Europe/Rome", curAccept="it-IT,it;q=0.9", curPrimary="it-IT", curIg="it";
             private String proxyTemplate="", proxyCustomCode="IT", chromeFull="131.0.6778.200", chromeMajor="131", model="Pixel 8 Pro", ua="";
@@ -632,6 +719,8 @@ jobs:
               saver = prefs.getBoolean(K_SAV, true); planMb = prefs.getFloat(K_PLAN_MB, 0f);
               showMiniBubble = prefs.getBoolean(K_BUBBLE, false);
               splashMuted = prefs.getBoolean(K_MUTE, false);
+              trackIdx = (prefs.getInt(K_TRACK, -1) + 1) % TRACKS.length;
+              prefs.edit().putInt(K_TRACK, trackIdx).apply();
               proxyTemplate = prefs.getString(K_TPL, ""); proxyCustomCode = prefs.getString(K_PROXY_CODE, "IT");
               poolIdx = prefs.getInt(K_POOL_IDX, 0);
               String poolRaw = prefs.getString(K_POOL, "");
@@ -648,6 +737,7 @@ jobs:
               splashMuteBtn = findViewById(R.id.btnSplashMute);
               splashLogo = findViewById(R.id.splashLogo);
               splashCircleHost = findViewById(R.id.splashCircleHost);
+              logoRing = findViewById(R.id.logoRing);
               wipeLogo = findViewById(R.id.wipeLogo);
               wipeStepList = findViewById(R.id.wipeStepList);
               splashPoweredLabel = findViewById(R.id.splashPoweredLabel);
@@ -682,15 +772,15 @@ jobs:
               splashPoweredName.setVisibility(View.VISIBLE);
               wipeStepList.setVisibility(View.GONE);
               splashMuteBtn.setImageResource(splashMuted ? R.drawable.ic_sound_off : R.drawable.ic_sound_on);
-              splashLogo.setScaleX(0.6f); splashLogo.setScaleY(0.6f); splashLogo.setAlpha(0f);
-              splashLogo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(700).setInterpolator(new DecelerateInterpolator()).start();
+              splashLogo.setAlpha(0f);
+              splashLogo.animate().alpha(1f).setDuration(650).setInterpolator(new DecelerateInterpolator()).start();
               buildBeatBars((FrameLayout) splashCircleHost);
-              if (!splashMuted) playSplashSound(R.raw.splash_beat);
+              if (!splashMuted) playSplashSound(TRACKS[trackIdx]);
               splashMuteBtn.setOnClickListener(v -> {
                 splashMuted = !splashMuted;
                 prefs.edit().putBoolean(K_MUTE, splashMuted).apply();
                 splashMuteBtn.setImageResource(splashMuted ? R.drawable.ic_sound_off : R.drawable.ic_sound_on);
-                if (splashMuted) stopSplashSound(); else playSplashSound(R.raw.splash_beat);
+                if (splashMuted) stopSplashSound(); else playSplashSound(TRACKS[trackIdx]);
               });
               handler.postDelayed(autoEnterTask, 5500L);
             }
@@ -719,39 +809,52 @@ jobs:
             private void buildBeatBars(FrameLayout host) {
               stopBeatAnims();
               if (host == null) return;
+              for (View v : barViews) { try { host.removeView(v); } catch (Throwable ignored) {} }
+              barViews.clear();
               host.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                host.removeAllViews();
-                host.addView(splashLogo, new FrameLayout.LayoutParams(dp(172), dp(172), Gravity.CENTER));
-                int n = 12;
+                int n = 16;
                 float cx = host.getWidth() / 2f, cy = host.getHeight() / 2f;
-                float r = host.getWidth() / 2f - dp(10);
+                float r = host.getWidth() / 2f - dp(6);
                 for (int i = 0; i < n; i++) {
-                    View b = new View(this);
-                    b.setBackgroundColor(Color.parseColor(i % 3 == 0 ? "#E1306C" : (i % 3 == 1 ? "#F77737" : "#7C4DFF")));
-                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(4), dp(16));
-                    host.addView(b, lp);
-                    final int idx = i;
-                    b.post(() -> {
-                        double a = Math.toRadians(idx * 30 - 90);
-                        float x = (float)(cx + r * Math.cos(a)) - b.getWidth() / 2f;
-                        float y = (float)(cy + r * Math.sin(a)) - b.getHeight() / 2f;
-                        b.setX(x); b.setY(y);
-                        b.setRotation((float)(Math.toDegrees(a) + 90));
-                        ObjectAnimator an = ObjectAnimator.ofFloat(b, "scaleY", 0.25f, 1f);
-                        an.setDuration(160 + (idx * 41) % 240);
-                        an.setRepeatCount(ValueAnimator.INFINITE);
-                        an.setRepeatMode(ValueAnimator.REVERSE);
-                        an.setInterpolator(new AccelerateDecelerateInterpolator());
-                        an.start();
-                        beatAnims.add(an);
-                    });
+                  View b = new View(this);
+                  b.setBackgroundColor(Color.parseColor(i % 3 == 0 ? "#E1306C" : (i % 3 == 1 ? "#F77737" : "#7C4DFF")));
+                  host.addView(b, new FrameLayout.LayoutParams(dp(3), dp(14)));
+                  barViews.add(b);
+                  final int idx = i;
+                  b.post(() -> {
+                    double a = Math.toRadians(idx * (360.0 / n) - 90);
+                    b.setX((float)(cx + r * Math.cos(a)) - b.getWidth() / 2f);
+                    b.setY((float)(cy + r * Math.sin(a)) - b.getHeight() / 2f);
+                    b.setRotation((float)(Math.toDegrees(a) + 90));
+                    ObjectAnimator an = ObjectAnimator.ofFloat(b, "scaleY", 0.25f, 1f);
+                    an.setDuration(160 + (idx * 41) % 240);
+                    an.setRepeatCount(ValueAnimator.INFINITE);
+                    an.setRepeatMode(ValueAnimator.REVERSE);
+                    an.setInterpolator(new AccelerateDecelerateInterpolator());
+                    an.start(); beatAnims.add(an);
+                  });
+                }
+                if (logoRing != null) {
+                  ObjectAnimator ra = ObjectAnimator.ofFloat(logoRing, "rotation", 0f, 360f);
+                  ra.setDuration(9000); ra.setRepeatCount(ValueAnimator.INFINITE);
+                  ra.setInterpolator(new LinearInterpolator()); ra.start(); beatAnims.add(ra);
+                }
+                if (splashLogo != null) {
+                  ObjectAnimator px = ObjectAnimator.ofFloat(splashLogo, "scaleX", 0.94f, 1.05f);
+                  px.setDuration(1300); px.setRepeatCount(ValueAnimator.INFINITE); px.setRepeatMode(ValueAnimator.REVERSE);
+                  px.setInterpolator(new AccelerateDecelerateInterpolator()); px.start(); beatAnims.add(px);
+                  ObjectAnimator py = ObjectAnimator.ofFloat(splashLogo, "scaleY", 0.94f, 1.05f);
+                  py.setDuration(1300); py.setRepeatCount(ValueAnimator.INFINITE); py.setRepeatMode(ValueAnimator.REVERSE);
+                  py.setInterpolator(new AccelerateDecelerateInterpolator()); py.start(); beatAnims.add(py);
                 }
               });
             }
             private void stopBeatAnims() {
               for (ObjectAnimator a : beatAnims) { try { a.cancel(); } catch (Throwable ignored) {} }
               beatAnims.clear();
+              if (logoRing != null) logoRing.setRotation(0f);
+              if (splashLogo != null) { splashLogo.setScaleX(1f); splashLogo.setScaleY(1f); }
             }
             private boolean hasInternet() {
               try {
