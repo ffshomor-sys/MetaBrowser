@@ -884,10 +884,10 @@ jobs:
                 K_SYNC="country_sync", K_CODE="custom_code", K_PROXY_CODE="proxy_custom_code", K_TPL="proxy_template",
                 K_ACT="proxy_active", K_SAV="data_saver", K_PLAN_MB="proxy_plan_mb", K_USED_B="proxy_used_bytes",
                 K_BUBBLE="mini_bubble_enabled", K_MUTE="splash_muted", K_POOL="proxy_pool", K_POOL_IDX="proxy_pool_idx",
-                K_PLAYLIST="splash_playlist_json", K_PLAY_IDX="splash_playlist_idx", K_FB_VER="splash_fb_ver",
+                K_PLAYLIST="splash_playlist_json", K_PLAY_IDX="splash_playlist_idx", K_FB_VER="splash_fb_ver", K_SPLASH_MS="splash_duration_ms",
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
                 IG_LOGIN="https://www.instagram.com/accounts/login/";
-            private static final String FIREBASE_DB_URL = "https://YOUR-PROJECT-default-rtdb.firebaseio.com";
+            private static final String FIREBASE_DB_URL = "https://stockcutterpro-default-rtdb.firebaseio.com";
             private final List<String> customPaths = new ArrayList<>();
             private final List<Integer> customStarts = new ArrayList<>();
             private final List<Integer> customDurs = new ArrayList<>();
@@ -1053,7 +1053,8 @@ jobs:
                 });
               }
               if (audioReactiveViz != null) { audioReactiveViz.setVisibility(View.VISIBLE); audioReactiveViz.attachTargets(splashPlayer, splashLogo); audioReactiveViz.startVisualizer(); }
-              handler.postDelayed(autoEnterTask, 5500L);
+              long splashMs = Math.max(1000L, Math.min(15000L, prefs.getLong(K_SPLASH_MS, 5500L)));
+              handler.postDelayed(autoEnterTask, splashMs);
             }
             private void dismissSplash() {
               if (!splashActive) return;
@@ -1151,11 +1152,12 @@ jobs:
                       entry.put("path", dest.getAbsolutePath());
                       entry.put("name", item.optString("name", "Track " + (i + 1)));
                       entry.put("startMs", 0);
-                      entry.put("durationMs", Math.max(1000, Math.min(10000, item.optInt("durationMs", 5000))));
+                      entry.put("durationMs", Math.max(1000, Math.min(15000, item.optInt("durationMs", 5000))));
                       saved.put(entry);
                     }
                   }
-                  prefs.edit().putString(K_PLAYLIST, saved.toString()).putString(K_FB_VER, verRaw).putInt(K_PLAY_IDX, -1).apply();
+                  long durMs = Math.max(1000L, Math.min(15000L, root.optLong("splashDurationMs", 5000L)));
+                  prefs.edit().putString(K_PLAYLIST, saved.toString()).putString(K_FB_VER, verRaw).putLong(K_SPLASH_MS, durMs).putInt(K_PLAY_IDX, -1).apply();
                   runOnUiThread(this::loadSyncedPlaylist);
                 } catch (Throwable ignored) {}
               });
