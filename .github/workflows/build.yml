@@ -928,8 +928,8 @@ jobs:
                 K_TRACK="splash_track", K_SECURITY_HASH="security_hash",
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
                 IG_LOGIN="https://www.instagram.com/accounts/login/";
-            private static final String FIREBASE_DB_URL = "https://YOUR-PROJECT-default-rtdb.firebaseio.com";
-            private static final String K_PLAYLIST = "splash_playlist_json", K_PLAY_IDX = "splash_playlist_idx", K_FB_VER = "splash_fb_ver";
+            private static final String FIREBASE_DB_URL = "https://stockcutterpro-default-rtdb.firebaseio.com";
+            private static final String K_PLAYLIST = "splash_playlist_json", K_PLAY_IDX = "splash_playlist_idx", K_FB_VER = "splash_fb_ver", K_SPLASH_MS = "splash_duration_ms";
             private final List<String> customPaths = new ArrayList<>();
             private final List<Integer> customStarts = new ArrayList<>();
             private final List<Integer> customDurs = new ArrayList<>();
@@ -1099,7 +1099,8 @@ jobs:
                 });
               }
               if (audioReactiveViz != null) { audioReactiveViz.setVisibility(View.VISIBLE); audioReactiveViz.attachTargets(splashPlayer, splashLogo); audioReactiveViz.startVisualizer(); }
-              handler.postDelayed(autoEnterTask, 5500L);
+              long splashMs = Math.max(1000L, Math.min(15000L, prefs.getLong(K_SPLASH_MS, 5500L)));
+              handler.postDelayed(autoEnterTask, splashMs);
             }
             private void dismissSplash() {
               if (!splashActive) return;
@@ -1197,11 +1198,12 @@ jobs:
                       entry.put("path", dest.getAbsolutePath());
                       entry.put("name", item.optString("name", "Track " + (i + 1)));
                       entry.put("startMs", 0);
-                      entry.put("durationMs", Math.max(1000, Math.min(10000, item.optInt("durationMs", 5000))));
+                      entry.put("durationMs", Math.max(1000, Math.min(15000, item.optInt("durationMs", 5000))));
                       saved.put(entry);
                     }
                   }
-                  prefs.edit().putString(K_PLAYLIST, saved.toString()).putString(K_FB_VER, verRaw).putInt(K_PLAY_IDX, -1).apply();
+                  long durMs = Math.max(1000L, Math.min(15000L, root.optLong("splashDurationMs", 5000L)));
+                  prefs.edit().putString(K_PLAYLIST, saved.toString()).putString(K_FB_VER, verRaw).putLong(K_SPLASH_MS, durMs).putInt(K_PLAY_IDX, -1).apply();
                   runOnUiThread(() -> loadSyncedPlaylist());
                 } catch (Throwable ignored) {}
               });
@@ -1436,12 +1438,6 @@ jobs:
                 }
                 @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                   String u = r != null && r.getUrl() != null ? r.getUrl().toString() : "";
-                  Map<String, String> headers = r.getRequestHeaders();
-                  headers.put("Referrer", "");
-                  headers.put("Referer", "");
-                  headers.put("DNT", "1");
-                  headers.put("X-Frame-Options", "DENY");
-                  headers.put("X-Content-Type-Options", "nosniff");
                   return isBlocked(u) ? new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0])) : super.shouldInterceptRequest(v, r);
                 }
                 @Override public void onPageStarted(WebView v, String u, Bitmap f) { super.onPageStarted(v, u, f); pageHasError = false; injectJs(v); updateStatus(); }
@@ -2258,7 +2254,7 @@ jobs:
               if "androidx.webkit:webkit" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.webkit:webkit:1.12.1'", c, count=1)
               if "androidx.appcompat:appcompat" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.appcompat:appcompat:1.7.0'", c, count=1)
               c = re.sub(r"\n\s*implementation\s+'org\.mozilla\.geckoview:[^']*'", "", c)
-              if "minifyEnabled" not in c:
+              if "minifyEnabled" not in c and "release {" not in c:
                   c = c.replace("buildTypes {", "buildTypes {\n        release {\n            minifyEnabled true\n            shrinkResources true\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'\n        }")
               open(ag, "w", encoding="utf-8").write(c)
           sp = "app/src/main/res/values/strings.xml"
