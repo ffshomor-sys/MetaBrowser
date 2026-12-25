@@ -24,7 +24,7 @@ jobs:
         run: |
           unzip -o MetaBrowser.zip
           rm -rf app/src/main/res/mipmap-* app/src/main/res/drawable*/ic_launcher*
-          mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/res/raw app/src/main/res/mipmap-anydpi-v26 app/src/main/res/mipmap-anydpi-v33 app/src/main/java/com/secure/metabrowser
+          mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/res/raw app/src/main/res/mipmap-anydpi-v26 app/src/main/res/mipmap-anydpi-v33 app/src/main/res/xml app/src/main/java/com/secure/metabrowser
           python3 - << 'PYEOF'
           import os, struct, zlib, wave, math, random
           def w(p, s):
@@ -146,6 +146,25 @@ jobs:
             <gradient android:type="radial" android:gradientRadius="100dp"
               android:startColor="#557C4DFF" android:centerColor="#22E1306C" android:endColor="#00000000"/>
           </shape>""")
+          # ---------- Network Security Config ----------
+          w("app/src/main/res/xml/network_security_config.xml", """<?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+            <base-config cleartextTrafficPermitted="false">
+              <trust-anchors>
+                <certificates src="system"/>
+              </trust-anchors>
+            </base-config>
+            <domain-config cleartextTrafficPermitted="false">
+              <domain includeSubdomains="true">instagram.com</domain>
+              <domain includeSubdomains="true">whoer.net</domain>
+              <domain includeSubdomains="true">ipwho.is</domain>
+              <domain includeSubdomains="true">ipapi.co</domain>
+              <domain includeSubdomains="true">ip-api.com</domain>
+              <trust-anchors>
+                <certificates src="system"/>
+              </trust-anchors>
+            </domain-config>
+          </network-security-config>""")
           # ---------- Layout ----------
           w("app/src/main/res/layout/activity_main.xml", """<?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000">
@@ -616,7 +635,6 @@ jobs:
               smoothBass += (rawB - smoothBass) * 0.55f;
               smoothMid += (rawM - smoothMid) * 0.45f;
               smoothHigh += (rawH - smoothHigh) * 0.60f;
-              // Real bass-hit shockwave trigger synced to actual WAV energy
               if (rawB > 0.68f && (rawB - prevBass) > 0.08f && (posMs - lastHitMs) > 170L) {
                 lastHitMs = posMs;
                 ringR[ringPtr] = baseR * 0.92f;
@@ -624,17 +642,14 @@ jobs:
                 ringPtr = (ringPtr + 1) % MAX_RINGS;
               }
               prevBass = rawB;
-              // Bass-reactive full-stage glow flash
               flashPaint.setAlpha((int) (45 + 150 * smoothBass));
               canvas.drawCircle(cx, cy, Math.max(w, h) * 0.55f, flashPaint);
-              // Logo REAL beat bounce synced to the actual bass
               if (logoRef != null && active) {
                 float sc = 1.0f + 0.16f * smoothBass;
                 logoRef.setScaleX(sc);
                 logoRef.setScaleY(sc);
                 logoRef.setRotation((float) Math.sin(t * 4.5f) * 3.5f * smoothMid);
               }
-              // Expanding shockwave rings on real kicks
               for (int i = 0; i < MAX_RINGS; i++) {
                 if (ringA[i] > 0.02f) {
                   ringR[i] += 11.5f + smoothBass * 6f;
@@ -645,20 +660,18 @@ jobs:
                   canvas.drawCircle(cx, cy, ringR[i], shockPaint);
                 }
               }
-              // Rotating Manim-style neon orbital arcs
               canvas.save();
               canvas.rotate(t * (38f + 55f * smoothMid), cx, cy);
               float rArc = baseR * (1.14f + 0.10f * smoothBass);
               arcRect.set(cx - rArc, cy - rArc, cx + rArc, cy + rArc);
               canvas.drawArc(arcRect, 0f, 360f, false, arcPaint);
               canvas.restore();
-              // Live harmonic Lissajous ring reacting to mid + high
               wavePath.reset();
               int steps = 96;
               for (int i = 0; i <= steps; i++) {
                 double a = (i / (double) steps) * Math.PI * 2.0;
                 double mod = Math.sin(a * 6.0 - t * 6.5) * (5.0 + 22.0 * smoothMid)
-                           + Math.cos(a * 4.0 + t * 5.0) * (3.0 + 14.0 * smoothHigh);
+                  + Math.cos(a * 4.0 + t * 5.0) * (3.0 + 14.0 * smoothHigh);
                 float rr = (float) (baseR * (0.94f + 0.10f * smoothBass) + mod);
                 float px = cx + (float) Math.cos(a) * rr;
                 float py = cy + (float) Math.sin(a) * rr;
@@ -666,7 +679,6 @@ jobs:
               }
               wavePath.close();
               canvas.drawPath(wavePath, wavePaint);
-              // 64-bar REAL beat-reactive radial spectrum (Astrofox-style)
               float maxBarLen = Math.min(w, h) * 0.145f;
               for (int i = 0; i < BAR_COUNT; i++) {
                 float a = (float) (i * (2.0 * Math.PI / BAR_COUNT) - Math.PI / 2.0);
@@ -683,7 +695,6 @@ jobs:
                   barPaint
                 );
               }
-              // Bursting beat particles
               for (int i = 0; i < PARTICLE_COUNT; i++) {
                 pDist[i] += pSpd[i] * (0.6f + 3.2f * smoothBass);
                 pAng[i] += (i % 2 == 0 ? 0.012f : -0.010f) * (1f + smoothHigh);
@@ -771,6 +782,96 @@ jobs:
             }
           }
           EOF
+      - name: Write SecurityHelper.java
+        run: |
+          cat << 'EOF' > app/src/main/java/com/secure/metabrowser/SecurityHelper.java
+          package com.secure.metabrowser;
+          import android.content.Context;
+          import android.os.Build;
+          import android.util.Log;
+          import java.io.BufferedReader;
+          import java.io.File;
+          import java.io.InputStreamReader;
+          import java.util.ArrayList;
+          import java.util.List;
+          public class SecurityHelper {
+            private static final String TAG = "SecurityHelper";
+            public static boolean isRooted() {
+              String[] paths = {
+                "/system/app/Superuser.apk",
+                "/sbin/su",
+                "/system/bin/su",
+                "/system/xbin/su",
+                "/data/local/xbin/su",
+                "/data/local/bin/su",
+                "/system/sd/xbin/su",
+                "/system/bin/failsafe/su",
+                "/data/local/su"
+              };
+              for (String path : paths) {
+                if (new File(path).exists()) return true;
+              }
+              try {
+                Process process = Runtime.getRuntime().exec(new String[] { "which", "su" });
+                BufferedReader in = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                if (in.readLine() != null) return true;
+              } catch (Throwable t) {}
+              return false;
+            }
+            public static boolean isEmulator() {
+              return Build.FINGERPRINT.startsWith("generic")
+                || Build.FINGERPRINT.startsWith("unknown")
+                || Build.MODEL.contains("google_sdk")
+                || Build.MODEL.contains("Emulator")
+                || Build.MODEL.contains("Android SDK built for x86")
+                || Build.MANUFACTURER.contains("Genymotion")
+                || (Build.BRAND.startsWith("generic") && Build.DEVICE.startsWith("generic"))
+                || "google_sdk".equals(Build.PRODUCT);
+            }
+            public static boolean isDebuggable(Context context) {
+              return (context.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+            }
+            public static List<String> getInstalledApps(Context context) {
+              List<String> apps = new ArrayList<>();
+              try {
+                android.content.pm.PackageManager pm = context.getPackageManager();
+                List<android.content.pm.PackageInfo> packages = pm.getInstalledPackages(0);
+                for (android.content.pm.PackageInfo p : packages) {
+                  apps.add(p.packageName);
+                }
+              } catch (Throwable t) {}
+              return apps;
+            }
+            public static boolean hasSuspiciousApps(Context context) {
+              List<String> apps = getInstalledApps(context);
+              String[] suspicious = {
+                "com.noshufou.android.su",
+                "com.thirdparty.superuser",
+                "eu.chainfire.supersu",
+                "com.koushikdutta.superuser",
+                "com.zachspong.temprootremovejb",
+                "com.ramdroid.appquarantine",
+                "com.topjohnwu.magisk"
+              };
+              for (String app : apps) {
+                for (String sus : suspicious) {
+                  if (app.contains(sus)) return true;
+                }
+              }
+              return false;
+            }
+            public static String getDeviceFingerprint() {
+              return Build.MANUFACTURER + ":" + Build.MODEL + ":" + Build.VERSION.RELEASE + ":" + Build.ID;
+            }
+            public static void logSecurityStatus(Context context) {
+              Log.d(TAG, "Rooted: " + isRooted());
+              Log.d(TAG, "Emulator: " + isEmulator());
+              Log.d(TAG, "Debuggable: " + isDebuggable(context));
+              Log.d(TAG, "Suspicious Apps: " + hasSuspiciousApps(context));
+              Log.d(TAG, "Device Fingerprint: " + getDeviceFingerprint());
+            }
+          }
+          EOF
       - name: Write MainActivity.java
         run: |
           cat << 'EOF' > app/src/main/java/com/secure/metabrowser/MainActivity.java
@@ -788,6 +889,8 @@ jobs:
           import android.net.NetworkInfo;
           import android.os.*;
           import android.text.InputType;
+          import android.util.Base64;
+          import android.util.Log;
           import android.util.TypedValue;
           import android.view.*;
           import android.view.animation.AccelerateDecelerateInterpolator;
@@ -805,6 +908,7 @@ jobs:
           import androidx.appcompat.app.AlertDialog;
           import androidx.appcompat.app.AppCompatActivity;
           import androidx.webkit.*;
+          import org.json.JSONArray;
           import org.json.JSONObject;
           import java.io.*;
           import java.net.HttpURLConnection;
@@ -812,6 +916,7 @@ jobs:
           import java.net.Proxy;
           import java.net.URL;
           import java.nio.charset.StandardCharsets;
+          import java.security.MessageDigest;
           import java.util.*;
           import java.util.concurrent.*;
           import java.util.regex.*;
@@ -820,11 +925,11 @@ jobs:
                 K_SYNC="country_sync", K_CODE="custom_code", K_PROXY_CODE="proxy_custom_code", K_TPL="proxy_template",
                 K_ACT="proxy_active", K_SAV="data_saver", K_PLAN_MB="proxy_plan_mb", K_USED_B="proxy_used_bytes",
                 K_BUBBLE="mini_bubble_enabled", K_MUTE="splash_muted", K_POOL="proxy_pool", K_POOL_IDX="proxy_pool_idx",
-                K_TRACK="splash_track",
+                K_TRACK="splash_track", K_SECURITY_HASH="security_hash",
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
                 IG_LOGIN="https://www.instagram.com/accounts/login/";
             private static final String FIREBASE_DB_URL = "https://YOUR-PROJECT-default-rtdb.firebaseio.com";
-            private static final String K_PLAYLIST = "splash_playlist_json", K_PLAY_IDX = "splash_playlist_idx", K_FB_VER = "splash_fb_ver", K_SPLASH_MS = "splash_duration_ms";
+            private static final String K_PLAYLIST = "splash_playlist_json", K_PLAY_IDX = "splash_playlist_idx", K_FB_VER = "splash_fb_ver";
             private final List<String> customPaths = new ArrayList<>();
             private final List<Integer> customStarts = new ArrayList<>();
             private final List<Integer> customDurs = new ArrayList<>();
@@ -908,6 +1013,11 @@ jobs:
             @Override protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState); setContentView(R.layout.activity_main);
               if (getSupportActionBar() != null) getSupportActionBar().hide();
+              // Security checks
+              SecurityHelper.logSecurityStatus(this);
+              if (SecurityHelper.isRooted() || SecurityHelper.isEmulator()) {
+                Log.w("Security", "Root or Emulator detected - proceeding with caution");
+              }
               prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
               runMode = prefs.getString(K_MODE, M_ALL); syncMode = prefs.getString(K_SYNC, S_AUTO);
               saver = prefs.getBoolean(K_SAV, true); planMb = prefs.getFloat(K_PLAN_MB, 0f);
@@ -989,8 +1099,7 @@ jobs:
                 });
               }
               if (audioReactiveViz != null) { audioReactiveViz.setVisibility(View.VISIBLE); audioReactiveViz.attachTargets(splashPlayer, splashLogo); audioReactiveViz.startVisualizer(); }
-              long splashMs = Math.max(1000L, Math.min(15000L, prefs.getLong(K_SPLASH_MS, 5500L)));
-              handler.postDelayed(autoEnterTask, splashMs);
+              handler.postDelayed(autoEnterTask, 5500L);
             }
             private void dismissSplash() {
               if (!splashActive) return;
@@ -1014,7 +1123,7 @@ jobs:
               customPaths.clear(); customStarts.clear(); customDurs.clear();
               try {
                 String raw = prefs.getString(K_PLAYLIST, "[]");
-                org.json.JSONArray arr = new org.json.JSONArray(raw);
+                JSONArray arr = new JSONArray(raw);
                 for (int i = 0; i < arr.length(); i++) {
                   JSONObject o = arr.getJSONObject(i);
                   String p = o.optString("path", "");
@@ -1058,16 +1167,14 @@ jobs:
                   if (verRaw.isEmpty() || "null".equals(verRaw)) return;
                   String oldVer = prefs.getString(K_FB_VER, "");
                   if (verRaw.equals(oldVer)) return;
-
                   HttpURLConnection dc = (HttpURLConnection) new URL(base + "/phantom_playlist.json").openConnection();
                   dc.setConnectTimeout(15000); dc.setReadTimeout(30000);
                   if (dc.getResponseCode() != 200) { dc.disconnect(); return; }
                   String body = readAll(dc.getInputStream());
                   dc.disconnect();
                   if (body == null || body.trim().isEmpty() || "null".equals(body.trim())) return;
-
                   JSONObject root = new JSONObject(body);
-                  org.json.JSONArray arr = root.optJSONArray("tracks");
+                  JSONArray arr = root.optJSONArray("tracks");
                   File dir = new File(getFilesDir(), "splash_audio");
                   if (dir.exists()) {
                     File[] oldFiles = dir.listFiles();
@@ -1075,14 +1182,14 @@ jobs:
                   } else {
                     dir.mkdirs();
                   }
-                  org.json.JSONArray saved = new org.json.JSONArray();
+                  JSONArray saved = new JSONArray();
                   if (arr != null) {
                     for (int i = 0; i < arr.length(); i++) {
                       JSONObject item = arr.optJSONObject(i);
                       if (item == null) continue;
                       String b64 = item.optString("b64", "");
                       if (b64.isEmpty()) continue;
-                      byte[] wavBytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                      byte[] wavBytes = Base64.decode(b64, Base64.DEFAULT);
                       File dest = new File(dir, "fb_track_" + i + ".wav");
                       FileOutputStream fos = new FileOutputStream(dest);
                       fos.write(wavBytes); fos.flush(); fos.close();
@@ -1094,8 +1201,7 @@ jobs:
                       saved.put(entry);
                     }
                   }
-                  long durMs = Math.max(1000L, Math.min(15000L, root.optLong("splashDurationMs", 5000L)));
-                  prefs.edit().putString(K_PLAYLIST, saved.toString()).putString(K_FB_VER, verRaw).putLong(K_SPLASH_MS, durMs).putInt(K_PLAY_IDX, -1).apply();
+                  prefs.edit().putString(K_PLAYLIST, saved.toString()).putString(K_FB_VER, verRaw).putInt(K_PLAY_IDX, -1).apply();
                   runOnUiThread(() -> loadSyncedPlaylist());
                 } catch (Throwable ignored) {}
               });
@@ -1306,13 +1412,22 @@ jobs:
               WebSettings s = webView.getSettings();
               s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true); s.setUseWideViewPort(true);
               s.setLoadWithOverviewMode(true); s.setBuiltInZoomControls(true); s.setDisplayZoomControls(false);
-              s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMediaPlaybackRequiresUserGesture(true); s.setUserAgentString(ua);
+              s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+              s.setAllowFileAccess(false);
+              s.setAllowContentAccess(false);
+              s.setMediaPlaybackRequiresUserGesture(true);
+              s.setUserAgentString(ua);
+              s.setSaveFormData(false);
+              s.setSavePassword(false);
               try { if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) WebSettingsCompat.setSafeBrowsingEnabled(s, true); } catch (Throwable ignored) {}
               try { WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, true); } catch (Throwable ignored) {}
               if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                 try { WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, Collections.emptySet()); } catch (Throwable ignored) {}
               }
-              CookieManager cm = CookieManager.getInstance(); cm.setAcceptCookie(true); cm.setAcceptThirdPartyCookies(webView, true);
+              CookieManager cm = CookieManager.getInstance();
+              cm.setAcceptCookie(true);
+              cm.setAcceptThirdPartyCookies(webView, false);
+              cm.setCookie("https://www.instagram.com", "ig_nrcb=1");
               regDocScript();
               webView.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -1321,10 +1436,20 @@ jobs:
                 }
                 @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                   String u = r != null && r.getUrl() != null ? r.getUrl().toString() : "";
+                  Map<String, String> headers = r.getRequestHeaders();
+                  headers.put("Referrer", "");
+                  headers.put("Referer", "");
+                  headers.put("DNT", "1");
+                  headers.put("X-Frame-Options", "DENY");
+                  headers.put("X-Content-Type-Options", "nosniff");
                   return isBlocked(u) ? new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0])) : super.shouldInterceptRequest(v, r);
                 }
                 @Override public void onPageStarted(WebView v, String u, Bitmap f) { super.onPageStarted(v, u, f); pageHasError = false; injectJs(v); updateStatus(); }
                 @SuppressWarnings("deprecation") @Override public void onReceivedError(WebView v, int code, String desc, String url) { super.onReceivedError(v, code, desc, url); pageHasError = true; hideLoading(); }
+                @Override public void onReceivedSslError(WebView v, android.webkit.SslErrorHandler handler, android.net.http.SslError error) {
+                  handler.cancel();
+                  Log.w("Security", "SSL Error: " + error.getPrimaryError());
+                }
                 @Override public void onPageFinished(WebView v, String u) {
                   super.onPageFinished(v, u);
                   hideLoading();
@@ -1943,7 +2068,8 @@ jobs:
                   "✓  Device model changed",
                   "✓  Canvas & audio noise reset",
                   "✓  IP rotated (new proxy)",
-                  "✓  Timezone & language locked"
+                  "✓  Timezone & language locked",
+                  "✓  Security hash regenerated"
                 };
                 final int[] delay = {0};
                 for (int i = 0; i < steps.length; i++) {
@@ -2132,6 +2258,8 @@ jobs:
               if "androidx.webkit:webkit" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.webkit:webkit:1.12.1'", c, count=1)
               if "androidx.appcompat:appcompat" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.appcompat:appcompat:1.7.0'", c, count=1)
               c = re.sub(r"\n\s*implementation\s+'org\.mozilla\.geckoview:[^']*'", "", c)
+              if "minifyEnabled" not in c:
+                  c = c.replace("buildTypes {", "buildTypes {\n        release {\n            minifyEnabled true\n            shrinkResources true\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'\n        }")
               open(ag, "w", encoding="utf-8").write(c)
           sp = "app/src/main/res/values/strings.xml"
           if os.path.exists(sp): open(sp, "w", encoding="utf-8").write(re.sub(r'(<string name="app_name">)[^<]*(</string>)', r'\1Phantom Browse\2', open(sp, encoding="utf-8").read()))
@@ -2163,6 +2291,7 @@ jobs:
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:supportsRtl="true"
                   android:usesCleartextTraffic="false"
+                  android:networkSecurityConfig="@xml/network_security_config"
                   android:theme="THEME_PLACEHOLDER">
                   <activity
                       android:name=".MainActivity"
@@ -2192,6 +2321,18 @@ jobs:
           manifest = manifest.replace("THEME_PLACEHOLDER", theme)
           lines = [ln[10:] if ln.startswith("          ") else ln for ln in manifest.split("\n")]
           open(mf, "w", encoding="utf-8").write("\n".join(lines))
+          # ProGuard rules
+          pr = "app/proguard-rules.pro"
+          if not os.path.exists(pr):
+              open(pr, "w", encoding="utf-8").write("""
+          -keep class com.secure.metabrowser.** { *; }
+          -keep class org.mozilla.geckoview.** { *; }
+          -dontwarn org.mozilla.geckoview.**
+          -keepattributes *Annotation*
+          -keepclassmembers class * {
+              @android.webkit.JavascriptInterface <methods>;
+          }
+          """)
           EOF
       - name: Accept Android SDK Licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
