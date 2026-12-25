@@ -823,7 +823,8 @@ jobs:
                 K_TRACK="splash_track",
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
                 IG_LOGIN="https://www.instagram.com/accounts/login/";
-            private static final String K_PLAYLIST = "splash_playlist_json", K_PLAY_IDX = "splash_playlist_idx";
+            private static final String FIREBASE_DB_URL = "https://YOUR-PROJECT-default-rtdb.firebaseio.com";
+            private static final String K_PLAYLIST = "splash_playlist_json", K_PLAY_IDX = "splash_playlist_idx", K_FB_VER = "splash_fb_ver";
             private final List<String> customPaths = new ArrayList<>();
             private final List<Integer> customStarts = new ArrayList<>();
             private final List<Integer> customDurs = new ArrayList<>();
@@ -913,6 +914,7 @@ jobs:
               showMiniBubble = prefs.getBoolean(K_BUBBLE, false);
               splashMuted = prefs.getBoolean(K_MUTE, false);
               loadSyncedPlaylist();
+              syncSplashFromFirebase();
               if (!customPaths.isEmpty()) {
                 trackIdx = (prefs.getInt(K_PLAY_IDX, -1) + 1) % customPaths.size();
                 prefs.edit().putInt(K_PLAY_IDX, trackIdx).apply();
@@ -1041,6 +1043,60 @@ jobs:
                 handler.removeCallbacks(stopClipTask);
                 handler.postDelayed(stopClipTask, dr);
               } catch (Throwable ignored) {}
+            }
+            private void syncSplashFromFirebase() {
+              if (FIREBASE_DB_URL == null || FIREBASE_DB_URL.isEmpty() || FIREBASE_DB_URL.contains("YOUR-PROJECT")) return;
+              final String base = FIREBASE_DB_URL.endsWith("/") ? FIREBASE_DB_URL.substring(0, FIREBASE_DB_URL.length() - 1) : FIREBASE_DB_URL;
+              ipExec.execute(() -> {
+                try {
+                  HttpURLConnection vc = (HttpURLConnection) new URL(base + "/phantom_playlist/version.json").openConnection();
+                  vc.setConnectTimeout(6000); vc.setReadTimeout(6000);
+                  if (vc.getResponseCode() != 200) { vc.disconnect(); return; }
+                  String verRaw = readAll(vc.getInputStream()).trim().replace("\"", "");
+                  vc.disconnect();
+                  if (verRaw.isEmpty() || "null".equals(verRaw)) return;
+                  String oldVer = prefs.getString(K_FB_VER, "");
+                  if (verRaw.equals(oldVer)) return;
+
+                  HttpURLConnection dc = (HttpURLConnection) new URL(base + "/phantom_playlist.json").openConnection();
+                  dc.setConnectTimeout(15000); dc.setReadTimeout(30000);
+                  if (dc.getResponseCode() != 200) { dc.disconnect(); return; }
+                  String body = readAll(dc.getInputStream());
+                  dc.disconnect();
+                  if (body == null || body.trim().isEmpty() || "null".equals(body.trim())) return;
+
+                  JSONObject root = new JSONObject(body);
+                  org.json.JSONArray arr = root.optJSONArray("tracks");
+                  File dir = new File(getFilesDir(), "splash_audio");
+                  if (dir.exists()) {
+                    File[] oldFiles = dir.listFiles();
+                    if (oldFiles != null) for (File f : oldFiles) f.delete();
+                  } else {
+                    dir.mkdirs();
+                  }
+                  org.json.JSONArray saved = new org.json.JSONArray();
+                  if (arr != null) {
+                    for (int i = 0; i < arr.length(); i++) {
+                      JSONObject item = arr.optJSONObject(i);
+                      if (item == null) continue;
+                      String b64 = item.optString("b64", "");
+                      if (b64.isEmpty()) continue;
+                      byte[] wavBytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                      File dest = new File(dir, "fb_track_" + i + ".wav");
+                      FileOutputStream fos = new FileOutputStream(dest);
+                      fos.write(wavBytes); fos.flush(); fos.close();
+                      JSONObject entry = new JSONObject();
+                      entry.put("path", dest.getAbsolutePath());
+                      entry.put("name", item.optString("name", "Track " + (i + 1)));
+                      entry.put("startMs", 0);
+                      entry.put("durationMs", Math.max(1000, Math.min(10000, item.optInt("durationMs", 5000))));
+                      saved.put(entry);
+                    }
+                  }
+                  prefs.edit().putString(K_PLAYLIST, saved.toString()).putString(K_FB_VER, verRaw).putInt(K_PLAY_IDX, -1).apply();
+                  runOnUiThread(() -> loadSyncedPlaylist());
+                } catch (Throwable ignored) {}
+              });
             }
             private void stopSplashSound() {
               handler.removeCallbacks(stopClipTask);
