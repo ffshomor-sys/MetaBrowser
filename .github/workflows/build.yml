@@ -824,7 +824,7 @@ jobs:
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
                 IG_LOGIN="https://www.instagram.com/accounts/login/";
             private static final String FIREBASE_DB_URL = "https://YOUR-PROJECT-default-rtdb.firebaseio.com";
-            private static final String K_PLAYLIST = "splash_playlist_json", K_PLAY_IDX = "splash_playlist_idx", K_FB_VER = "splash_fb_ver";
+            private static final String K_PLAYLIST = "splash_playlist_json", K_PLAY_IDX = "splash_playlist_idx", K_FB_VER = "splash_fb_ver", K_SPLASH_MS = "splash_duration_ms";
             private final List<String> customPaths = new ArrayList<>();
             private final List<Integer> customStarts = new ArrayList<>();
             private final List<Integer> customDurs = new ArrayList<>();
@@ -989,7 +989,8 @@ jobs:
                 });
               }
               if (audioReactiveViz != null) { audioReactiveViz.setVisibility(View.VISIBLE); audioReactiveViz.attachTargets(splashPlayer, splashLogo); audioReactiveViz.startVisualizer(); }
-              handler.postDelayed(autoEnterTask, 5500L);
+              long splashMs = Math.max(1000L, Math.min(15000L, prefs.getLong(K_SPLASH_MS, 5500L)));
+              handler.postDelayed(autoEnterTask, splashMs);
             }
             private void dismissSplash() {
               if (!splashActive) return;
@@ -1093,7 +1094,8 @@ jobs:
                       saved.put(entry);
                     }
                   }
-                  prefs.edit().putString(K_PLAYLIST, saved.toString()).putString(K_FB_VER, verRaw).putInt(K_PLAY_IDX, -1).apply();
+                  long durMs = Math.max(1000L, Math.min(15000L, root.optLong("splashDurationMs", 5000L)));
+                  prefs.edit().putString(K_PLAYLIST, saved.toString()).putString(K_FB_VER, verRaw).putLong(K_SPLASH_MS, durMs).putInt(K_PLAY_IDX, -1).apply();
                   runOnUiThread(() -> loadSyncedPlaylist());
                 } catch (Throwable ignored) {}
               });
