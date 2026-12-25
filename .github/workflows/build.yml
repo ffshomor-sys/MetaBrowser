@@ -24,14 +24,13 @@ jobs:
         run: |
           unzip -o MetaBrowser.zip
           rm -rf app/src/main/res/mipmap-* app/src/main/res/drawable*/ic_launcher*
-          mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/res/raw app/src/main/res/mipmap-anydpi-v26 app/src/main/res/mipmap-anydpi-v33 app/src/main/java/com/secure/metabrowser
+          mkdir -p app/src/main/res/layout app/src/main/res/drawable app/src/main/res/raw app/src/main/res/xml app/src/main/res/mipmap-anydpi-v26 app/src/main/res/mipmap-anydpi-v33 app/src/main/java/com/secure/metabrowser
           python3 - << 'PYEOF'
           import os, struct, zlib, wave, math, random
           def w(p, s):
               os.makedirs(os.path.dirname(p), exist_ok=True)
               open(p, "w", encoding="utf-8").write(s.lstrip("\n"))
-          SR = 44100
-          def save_wav(path, samples, sr=SR):
+          def save_wav(path, samples, sr=22050):
               wf = wave.open(path, "wb")
               wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
               wf.writeframes(struct.pack("<" + "h" * len(samples), *samples))
@@ -142,6 +141,14 @@ jobs:
             <gradient android:type="radial" android:gradientRadius="100dp"
               android:startColor="#557C4DFF" android:centerColor="#22E1306C" android:endColor="#00000000"/>
           </shape>""")
+          w("app/src/main/res/xml/network_security_config.xml", """<?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+            <base-config cleartextTrafficPermitted="false">
+              <trust-anchors>
+                <certificates src="system"/>
+              </trust-anchors>
+            </base-config>
+          </network-security-config>""")
           w("app/src/main/res/layout/activity_main.xml", """<?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
@@ -758,6 +765,73 @@ jobs:
             }
           }
           EOF
+      - name: Write SecurityHelper.java
+        run: |
+          cat << 'EOF' > app/src/main/java/com/secure/metabrowser/SecurityHelper.java
+          package com.secure.metabrowser;
+          import android.content.Context;
+          import android.os.Build;
+          import android.util.Log;
+          import java.io.BufferedReader;
+          import java.io.File;
+          import java.io.InputStreamReader;
+          import java.util.ArrayList;
+          import java.util.List;
+          public class SecurityHelper {
+            private static final String TAG = "SecurityHelper";
+            public static boolean isRooted() {
+              String[] paths = {
+                "/system/app/Superuser.apk", "/sbin/su", "/system/bin/su", "/system/xbin/su",
+                "/data/local/xbin/su", "/data/local/bin/su", "/system/sd/xbin/su",
+                "/system/bin/failsafe/su", "/data/local/su"
+              };
+              for (String path : paths) {
+                try { if (new File(path).exists()) return true; } catch (Throwable ignored) {}
+              }
+              try {
+                Process process = Runtime.getRuntime().exec(new String[] { "which", "su" });
+                BufferedReader in = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                if (in.readLine() != null) return true;
+              } catch (Throwable ignored) {}
+              return false;
+            }
+            public static boolean isEmulator() {
+              return Build.FINGERPRINT.startsWith("generic")
+                || Build.FINGERPRINT.startsWith("unknown")
+                || Build.MODEL.contains("google_sdk")
+                || Build.MODEL.contains("Emulator")
+                || Build.MODEL.contains("Android SDK built for x86")
+                || Build.MANUFACTURER.contains("Genymotion")
+                || (Build.BRAND.startsWith("generic") && Build.DEVICE.startsWith("generic"))
+                || "google_sdk".equals(Build.PRODUCT);
+            }
+            public static boolean isDebuggable(Context context) {
+              return (context.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+            }
+            public static boolean hasSuspiciousApps(Context context) {
+              try {
+                List<android.content.pm.PackageInfo> pkgs = context.getPackageManager().getInstalledPackages(0);
+                String[] sus = {"com.noshufou.android.su", "eu.chainfire.supersu", "com.koushikdutta.superuser", "com.topjohnwu.magisk"};
+                for (android.content.pm.PackageInfo p : pkgs) {
+                  for (String s : sus) { if (p.packageName != null && p.packageName.contains(s)) return true; }
+                }
+              } catch (Throwable ignored) {}
+              return false;
+            }
+            public static String getDeviceFingerprint() {
+              return Build.MANUFACTURER + ":" + Build.MODEL + ":" + Build.VERSION.RELEASE + ":" + Build.ID;
+            }
+            public static void logSecurityStatus(Context context) {
+              try {
+                Log.d(TAG, "Rooted: " + isRooted());
+                Log.d(TAG, "Emulator: " + isEmulator());
+                Log.d(TAG, "Debuggable: " + isDebuggable(context));
+                Log.d(TAG, "SuspiciousApps: " + hasSuspiciousApps(context));
+                Log.d(TAG, "DeviceFP: " + getDeviceFingerprint());
+              } catch (Throwable ignored) {}
+            }
+          }
+          EOF
       - name: Write MainActivity.java
         run: |
           cat << 'EOF' > app/src/main/java/com/secure/metabrowser/MainActivity.java
@@ -776,6 +850,7 @@ jobs:
           import android.os.*;
           import android.text.InputType;
           import android.util.Base64;
+          import android.util.Log;
           import android.util.TypedValue;
           import android.view.*;
           import android.view.animation.AccelerateDecelerateInterpolator;
@@ -809,7 +884,7 @@ jobs:
                 K_SYNC="country_sync", K_CODE="custom_code", K_PROXY_CODE="proxy_custom_code", K_TPL="proxy_template",
                 K_ACT="proxy_active", K_SAV="data_saver", K_PLAN_MB="proxy_plan_mb", K_USED_B="proxy_used_bytes",
                 K_BUBBLE="mini_bubble_enabled", K_MUTE="splash_muted", K_POOL="proxy_pool", K_POOL_IDX="proxy_pool_idx",
-                K_TRACK="splash_track", K_PLAYLIST="splash_playlist_json", K_PLAY_IDX="splash_playlist_idx", K_FB_VER="splash_fb_ver",
+                K_PLAYLIST="splash_playlist_json", K_PLAY_IDX="splash_playlist_idx", K_FB_VER="splash_fb_ver",
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
                 IG_LOGIN="https://www.instagram.com/accounts/login/";
             private static final String FIREBASE_DB_URL = "https://YOUR-PROJECT-default-rtdb.firebaseio.com";
@@ -896,6 +971,7 @@ jobs:
             @Override protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState); setContentView(R.layout.activity_main);
               if (getSupportActionBar() != null) getSupportActionBar().hide();
+              SecurityHelper.logSecurityStatus(this);
               prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
               runMode = prefs.getString(K_MODE, M_ALL); syncMode = prefs.getString(K_SYNC, S_AUTO);
               saver = prefs.getBoolean(K_SAV, true); planMb = prefs.getFloat(K_PLAN_MB, 0f);
@@ -1080,7 +1156,7 @@ jobs:
                     }
                   }
                   prefs.edit().putString(K_PLAYLIST, saved.toString()).putString(K_FB_VER, verRaw).putInt(K_PLAY_IDX, -1).apply();
-                  runOnUiThread(() -> loadSyncedPlaylist());
+                  runOnUiThread(this::loadSyncedPlaylist);
                 } catch (Throwable ignored) {}
               });
             }
@@ -1096,7 +1172,7 @@ jobs:
               barViews.clear();
               host.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                int n = 16;
+                int n = 0;
                 float cx = host.getWidth() / 2f, cy = host.getHeight() / 2f;
                 float r = host.getWidth() / 2f - dp(6);
                 for (int i = 0; i < n; i++) {
@@ -1290,13 +1366,22 @@ jobs:
               WebSettings s = webView.getSettings();
               s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true); s.setUseWideViewPort(true);
               s.setLoadWithOverviewMode(true); s.setBuiltInZoomControls(true); s.setDisplayZoomControls(false);
-              s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMediaPlaybackRequiresUserGesture(true); s.setUserAgentString(ua);
+              s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+              s.setAllowFileAccess(false);
+              s.setAllowContentAccess(false);
+              s.setMediaPlaybackRequiresUserGesture(true);
+              s.setUserAgentString(ua);
+              s.setSaveFormData(false);
+              s.setSavePassword(false);
               try { if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) WebSettingsCompat.setSafeBrowsingEnabled(s, true); } catch (Throwable ignored) {}
               try { WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, true); } catch (Throwable ignored) {}
               if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                 try { WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, Collections.emptySet()); } catch (Throwable ignored) {}
               }
-              CookieManager cm = CookieManager.getInstance(); cm.setAcceptCookie(true); cm.setAcceptThirdPartyCookies(webView, true);
+              CookieManager cm = CookieManager.getInstance();
+              cm.setAcceptCookie(true);
+              cm.setAcceptThirdPartyCookies(webView, false);
+              cm.setCookie("https://www.instagram.com", "ig_nrcb=1");
               regDocScript();
               webView.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -1309,9 +1394,9 @@ jobs:
                 }
                 @Override public void onPageStarted(WebView v, String u, Bitmap f) { super.onPageStarted(v, u, f); pageHasError = false; injectJs(v); updateStatus(); }
                 @SuppressWarnings("deprecation") @Override public void onReceivedError(WebView v, int code, String desc, String url) { super.onReceivedError(v, code, desc, url); pageHasError = true; hideLoading(); }
-                @Override public void onReceivedSslError(WebView v, android.webkit.SslErrorHandler handler, android.net.http.SslError error) {
-                  handler.cancel();
-                  Log.w("Security", "SSL Error: " + error.getPrimaryError());
+                @Override public void onReceivedSslError(WebView v, android.webkit.SslErrorHandler hnd, android.net.http.SslError error) {
+                  hnd.cancel();
+                  Log.w("Security", "SSL Error blocked: " + error.getPrimaryError());
                 }
                 @Override public void onPageFinished(WebView v, String u) {
                   super.onPageFinished(v, u);
@@ -1475,40 +1560,30 @@ jobs:
             private double calcLeftMb() {
               long b = bridge.getSessionBytes();
               double rawLeft = Math.max(0.0, planMb - (b / 1048576.0));
-              if (b > 0 && rawLeft >= planMb - 0.009) {
-                rawLeft = Math.max(0.0, planMb - 0.01);
-              }
+              if (b > 0 && rawLeft >= planMb - 0.009) rawLeft = Math.max(0.0, planMb - 0.01);
               return Math.floor(rawLeft * 100.0) / 100.0;
             }
             private void styleMbBox(LinearLayout mbBox, TextView tvMb) {
               long b = bridge.getSessionBytes();
               if (proxyTemplate.isEmpty()) {
                 mbBox.setBackground(pill(Color.parseColor("#1B2434"), 10, Color.parseColor("#475569")));
-                tvMb.setTextColor(Color.parseColor("#94A3B8"));
-                tvMb.setText("No Proxy");
-                return;
+                tvMb.setTextColor(Color.parseColor("#94A3B8")); tvMb.setText("No Proxy"); return;
               }
               if (planMb == 0f) {
                 mbBox.setBackground(pill(Color.parseColor("#3B1217"), 10, Color.parseColor("#FF5252")));
-                tvMb.setTextColor(Color.parseColor("#FF8A80"));
-                tvMb.setText("Set MB!");
-                return;
+                tvMb.setTextColor(Color.parseColor("#FF8A80")); tvMb.setText("Set MB!"); return;
               }
               if (planMb < 0f) {
                 mbBox.setBackground(pill(Color.parseColor("#0F2419"), 10, Color.parseColor("#00E676")));
-                tvMb.setTextColor(Color.parseColor("#69F0AE"));
-                tvMb.setText("Used: " + fmtBytes(b));
-                return;
+                tvMb.setTextColor(Color.parseColor("#69F0AE")); tvMb.setText("Used: " + fmtBytes(b)); return;
               }
               double leftMb = calcLeftMb();
               if (leftMb <= 0.001) {
                 mbBox.setBackground(pill(Color.parseColor("#3B1217"), 10, Color.parseColor("#FF5252")));
-                tvMb.setTextColor(Color.parseColor("#FF8A80"));
-                tvMb.setText("0.00 MB Left");
+                tvMb.setTextColor(Color.parseColor("#FF8A80")); tvMb.setText("0.00 MB Left");
               } else {
                 mbBox.setBackground(pill(Color.parseColor("#0F2419"), 10, Color.parseColor("#00E676")));
-                tvMb.setTextColor(Color.parseColor("#69F0AE"));
-                tvMb.setText(String.format(Locale.US, "%.2f MB Left", leftMb));
+                tvMb.setTextColor(Color.parseColor("#69F0AE")); tvMb.setText(String.format(Locale.US, "%.2f MB Left", leftMb));
               }
             }
             private String getStatusMbText() {
@@ -1546,30 +1621,15 @@ jobs:
                 .setPositiveButton("Save & Set", (d, w) -> {
                   float mb = 0f;
                   try { mb = Float.parseFloat(etMb.getText().toString().trim()); } catch (Exception ignored) {}
-                  if (mb <= 0f) {
-                    Toast.makeText(this, "Valid MB required (e.g. 50)!", Toast.LENGTH_SHORT).show();
-                    return;
-                  }
-                  planMb = mb;
-                  proxyTemplate = newTpl;
-                  proxyDead = false;
-                  if (resetCounter) {
-                    exitIp = ""; lastPingMs = "";
-                    bridge.resetSessionBytes();
-                    saveBytes();
-                  }
+                  if (mb <= 0f) { Toast.makeText(this, "Valid MB required (e.g. 50)!", Toast.LENGTH_SHORT).show(); return; }
+                  planMb = mb; proxyTemplate = newTpl; proxyDead = false;
+                  if (resetCounter) { exitIp = ""; lastPingMs = ""; bridge.resetSessionBytes(); saveBytes(); }
                   prefs.edit().putString(K_TPL, proxyTemplate).putFloat(K_PLAN_MB, planMb).apply();
                   if (onSaved != null) onSaved.run();
                 })
                 .setNeutralButton("Unlimited", (d, w) -> {
-                  planMb = -1f;
-                  proxyTemplate = newTpl;
-                  proxyDead = false;
-                  if (resetCounter) {
-                    exitIp = ""; lastPingMs = "";
-                    bridge.resetSessionBytes();
-                    saveBytes();
-                  }
+                  planMb = -1f; proxyTemplate = newTpl; proxyDead = false;
+                  if (resetCounter) { exitIp = ""; lastPingMs = ""; bridge.resetSessionBytes(); saveBytes(); }
                   prefs.edit().putString(K_TPL, proxyTemplate).putFloat(K_PLAN_MB, planMb).apply();
                   if (onSaved != null) onSaved.run();
                 })
@@ -1588,12 +1648,10 @@ jobs:
               hdr.addView(tc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
               LinearLayout mbBox = new LinearLayout(this); mbBox.setOrientation(LinearLayout.HORIZONTAL); mbBox.setGravity(Gravity.CENTER_VERTICAL);
               mbBox.setPadding(dp(9), dp(4), dp(5), dp(4));
-              TextView tvMb = new TextView(this); tvMb.setTextSize(10.5f); tvMb.setTypeface(null, Typeface.BOLD);
-              tvMb.setPadding(0, 0, dp(6), 0);
+              TextView tvMb = new TextView(this); tvMb.setTextSize(10.5f); tvMb.setTypeface(null, Typeface.BOLD); tvMb.setPadding(0, 0, dp(6), 0);
               mbBox.addView(tvMb);
               ImageButton btnMbRef = new ImageButton(this); btnMbRef.setImageResource(R.drawable.ic_refresh);
-              btnMbRef.setBackgroundColor(Color.TRANSPARENT); btnMbRef.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-              btnMbRef.setPadding(dp(2), dp(2), dp(2), dp(2));
+              btnMbRef.setBackgroundColor(Color.TRANSPARENT); btnMbRef.setScaleType(ImageView.ScaleType.CENTER_INSIDE); btnMbRef.setPadding(dp(2), dp(2), dp(2), dp(2));
               mbBox.addView(btnMbRef, new LinearLayout.LayoutParams(dp(20), dp(20)));
               styleMbBox(mbBox, tvMb);
               hdr.addView(mbBox);
@@ -1655,9 +1713,7 @@ jobs:
               rgM.addView(rbAll); rgM.addView(rbOne); if (M_ONE.equals(runMode)) rbOne.setChecked(true); else rbAll.setChecked(true); root.addView(rgM);
               CheckBox cbBubble = new CheckBox(this);
               cbBubble.setText("Mini Floating Popup (Start/Stop)");
-              cbBubble.setTextColor(Color.parseColor("#69F0AE"));
-              cbBubble.setTextSize(11.5f);
-              cbBubble.setChecked(showMiniBubble);
+              cbBubble.setTextColor(Color.parseColor("#69F0AE")); cbBubble.setTextSize(11.5f); cbBubble.setChecked(showMiniBubble);
               cbBubble.setOnCheckedChangeListener((b, isChecked) -> {
                 showMiniBubble = isChecked;
                 prefs.edit().putBoolean(K_BUBBLE, showMiniBubble).apply();
@@ -1697,16 +1753,9 @@ jobs:
                   handler.postDelayed(() -> { if (dlg.isShowing()) tvMb.setText(dt); }, i * 150L);
                 }
                 handler.postDelayed(() -> {
-                  if (dlg.isShowing()) {
-                    saveBytes();
-                    styleMbBox(mbBox, tvMb);
-                    updateSetBadge(setBadgeRow, tvDot, tvSetTxt);
-                    updateStatus();
-                  }
+                  if (dlg.isShowing()) { saveBytes(); styleMbBox(mbBox, tvMb); updateSetBadge(setBadgeRow, tvDot, tvSetTxt); updateStatus(); }
                 }, 680L);
-                if (proxyOn) verifyIp(() -> {
-                  if (dlg.isShowing()) { styleMbBox(mbBox, tvMb); updateSetBadge(setBadgeRow, tvDot, tvSetTxt); }
-                });
+                if (proxyOn) verifyIp(() -> { if (dlg.isShowing()) { styleMbBox(mbBox, tvMb); updateSetBadge(setBadgeRow, tvDot, tvSetTxt); } });
               });
               Runnable saveOpts = () -> {
                 proto = rPS.isChecked() ? LocalProxyBridge.Protocol.SOCKS5 : (rPH.isChecked() ? LocalProxyBridge.Protocol.HTTP : LocalProxyBridge.Protocol.AUTO);
@@ -1796,9 +1845,7 @@ jobs:
                   if (proxyTemplate.isEmpty()) { Toast.makeText(this, "Paste & tap SET first!", Toast.LENGTH_SHORT).show(); return; }
                   if (planMb == 0f) {
                     promptMandatoryMb(proxyTemplate, false, () -> {
-                      styleMbBox(mbBox, tvMb);
-                      styleTog(bTog, true);
-                      dlg.dismiss();
+                      styleMbBox(mbBox, tvMb); styleTog(bTog, true); dlg.dismiss();
                       startProxy(true, this::updateFloatingBubbleState);
                     });
                     return;
@@ -1873,7 +1920,6 @@ jobs:
                     if (c.getResponseCode() == 200) {
                       JSONObject j = new JSONObject(readAll(c.getInputStream()));
                       if (u.contains("ipwho")) { if (j.optBoolean("success")) { ip=j.optString("ip"); cc=j.optString("country_code"); } }
-                      else if (u.contains("ip-api")) { if ("success".equals(j.optString("status"))) { ip=j.optString("query"); cc=j.optString("countryCode"); } }
                       else { ip=j.optString("ip"); cc=j.optString("country_code"); }
                     }
                     c.disconnect();
@@ -1888,8 +1934,7 @@ jobs:
                   if (fIp.isEmpty()) {
                     proxyDead = true; exitIp = "Dead/Blocked"; lastPingMs = "";
                     String err = bridge.getLastError();
-                    updateStatus();
-                    updateFloatingBubbleState();
+                    updateStatus(); updateFloatingBubbleState();
                     Toast.makeText(this, err.isEmpty() ? "Proxy dead/expired! Direct IP protected." : "Proxy Error: " + err, Toast.LENGTH_LONG).show();
                     if (onDone != null) onDone.run();
                     return;
@@ -1900,8 +1945,7 @@ jobs:
                     syncSpin(fCc);
                     Toast.makeText(this, "Profile locked to IP country: " + fCc + " (" + curTz + ")", Toast.LENGTH_LONG).show();
                   }
-                  updateStatus();
-                  updateFloatingBubbleState();
+                  updateStatus(); updateFloatingBubbleState();
                   if (onDone != null) onDone.run();
                 });
               });
@@ -2063,15 +2107,15 @@ jobs:
             private void updateStatus() {
               if (txtStatus == null) return;
               String m = M_ONE.equals(runMode) ? "1-Time" : "All-Time", mb = getStatusMbText();
-              String deviceType = isIOS ? "📱iPhone" : "🤖Android";
+              String dev = isIOS ? "📱" : "🤖";
               if (proxyOn) {
                 String ip = exitIp.isEmpty() ? "Connected" : exitIp;
                 txtStatus.setTextColor(proxyDead ? Color.parseColor("#FF5252") : Color.parseColor("#00E676"));
-                txtStatus.setText(deviceType + " " + model + " | " + curCode + "(" + curIg + ") | " + ip + " | " + mb + " [" + m + "]");
+                txtStatus.setText(dev + model + " | " + curCode + "(" + curIg + ") | " + ip + " | " + mb + " [" + m + "]");
                 if (btnProxyTop != null) btnProxyTop.setBackgroundResource(R.drawable.bg_btn_proxy_on);
               } else {
                 txtStatus.setTextColor(Color.parseColor("#FFD54F"));
-                txtStatus.setText(deviceType + " " + model + " | " + curCode + "(" + curIg + ") | " + curTz + " | Direct | " + mb);
+                txtStatus.setText(dev + model + " | " + curCode + "(" + curIg + ") | " + curTz + " | Direct | " + mb);
                 if (btnProxyTop != null) btnProxyTop.setBackgroundResource(R.drawable.bg_btn_dark);
               }
             }
@@ -2192,6 +2236,7 @@ jobs:
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:supportsRtl="true"
                   android:usesCleartextTraffic="false"
+                  android:networkSecurityConfig="@xml/network_security_config"
                   android:theme="THEME_PLACEHOLDER">
                   <activity
                       android:name=".MainActivity"
