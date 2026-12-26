@@ -1,4 +1,4 @@
-Name: Build Phantom Browser APK
+name: Build Phantom Browser APK
 on:
   push:
     branches:
