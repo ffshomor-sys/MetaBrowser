@@ -1054,6 +1054,7 @@ jobs:
                 K_ACT="proxy_active", K_SAV="data_saver", K_PLAN_MB="proxy_plan_mb", K_USED_B="proxy_used_bytes",
                 K_BUBBLE="mini_bubble_enabled", K_AUTO_CLEAR="auto_clear_on_exit", K_MUTE="splash_muted", K_POOL="proxy_pool", K_POOL_IDX="proxy_pool_idx",
                 K_PLAYLIST="splash_playlist_json", K_PLAY_IDX="splash_playlist_idx", K_FB_VER="splash_fb_ver", K_SPLASH_MS="splash_duration_ms",
+                K_ENGINE="browser_engine",
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
                 IG_LOGIN="https://www.instagram.com/accounts/login/";
             private static final String FIREBASE_DB_URL = "https://stockcutterpro-default-rtdb.firebaseio.com";
@@ -1107,6 +1108,7 @@ jobs:
             private PrivacySandbox privacy;
             private String curCountry="Italy", curCode="IT", curTz="Europe/Rome", curAccept="it-IT,it;q=0.9", curPrimary="it-IT", curIg="it";
             private String proxyTemplate="", proxyCustomCode="IT", chromeFull="131.0.6778.200", chromeMajor="131", model="Pixel 8 Pro", ua="";
+            private String browserEngine="Phantom";
             private boolean proxyOn=false, proxyDead=false, saver=true, autoStopSched=false, spinInit=false, skipSpin=false, pageHasError=false, showMiniBubble=false;
             private boolean splashMuted=false;
             private boolean isIOS=false;
@@ -1150,6 +1152,7 @@ jobs:
               showMiniBubble = prefs.getBoolean(K_BUBBLE, false);
               autoClearOnExit = prefs.getBoolean(K_AUTO_CLEAR, false);
               splashMuted = prefs.getBoolean(K_MUTE, false);
+              browserEngine = prefs.getString(K_ENGINE, "Phantom");
               loadSyncedPlaylist();
               syncSplashFromFirebase();
               if (!customPaths.isEmpty()) {
@@ -1199,6 +1202,59 @@ jobs:
                 startProxy(false, () -> loadUrl(igUrl()));
               } else {
                 clearSysProxy(() -> loadUrl(igUrl()));
+              }
+            }
+            private void switchBrowserEngine(String engine) {
+              browserEngine = engine;
+              prefs.edit().putString(K_ENGINE, browserEngine).apply();
+              buildUaForCurrentProfile();
+              if (webView != null) {
+                if (!isDesktopMode) {
+                  webView.getSettings().setUserAgentString(ua);
+                } else {
+                  webView.getSettings().setUserAgentString(buildDesktopUa());
+                }
+                regDocScript();
+                injectJs(webView);
+                showLoading("Switching to " + engine + "...");
+                webView.reload();
+              }
+              updateStatus();
+              Toast.makeText(this, engine + " Engine Activated (Proxy & Security synced)", Toast.LENGTH_SHORT).show();
+            }
+            private String buildDesktopUa() {
+              if ("Firefox".equals(browserEngine)) {
+                return "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0";
+              }
+              return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Safari/537.36";
+            }
+            private void buildUaForCurrentProfile() {
+              if ("Firefox".equals(browserEngine)) {
+                if (isIOS) {
+                  ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/133.0 Mobile/15E148 Safari/605.1.15";
+                } else {
+                  ua = "Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0";
+                }
+              } else if ("Brave".equals(browserEngine)) {
+                if (isIOS) {
+                  ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+                } else {
+                  ua = "Mozilla/5.0 (Linux; Android 14; " + model + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Mobile Safari/537.36";
+                }
+              } else if ("Quetta".equals(browserEngine)) {
+                if (isIOS) {
+                  ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+                } else {
+                  ua = "Mozilla/5.0 (Linux; Android 14; " + model + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Mobile Safari/537.36 Quetta/1.0";
+                }
+              } else {
+                if (isIOS) {
+                  String[] iosV = {"17_5", "17_4", "17_2", "16_6", "16_3", "15_8"};
+                  String v = iosV[rng.nextInt(iosV.length)];
+                  ua = "Mozilla/5.0 (iPhone; CPU iPhone OS " + v + " like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+                } else {
+                  ua = "Mozilla/5.0 (Linux; Android 14; " + model + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Mobile Safari/537.36";
+                }
               }
             }
             private void showToolsPanel() {
@@ -1263,6 +1319,64 @@ jobs:
               row.addView(btn2faKey);
               row.addView(btnDesk);
               panel.addView(row);
+              TextView engTitle = new TextView(this);
+              engTitle.setText("Browser Engine (Active: " + browserEngine + ")");
+              engTitle.setTextColor(Color.parseColor("#A1A1AA"));
+              engTitle.setTextSize(11f);
+              engTitle.setTypeface(null, Typeface.BOLD);
+              engTitle.setGravity(Gravity.CENTER);
+              engTitle.setPadding(0, dp(12), 0, dp(6));
+              panel.addView(engTitle);
+              LinearLayout engRow1 = new LinearLayout(this);
+              engRow1.setOrientation(LinearLayout.HORIZONTAL);
+              engRow1.setWeightSum(2f);
+              String[] engines1 = {"Phantom", "Firefox"};
+              String[] colors1 = {"#10B981", "#F97316"};
+              for (int i = 0; i < 2; i++) {
+                final String eName = engines1[i];
+                Button eb = new Button(this);
+                eb.setText(("" + eName).equals(browserEngine) ? "● " + eName : eName);
+                eb.setTextColor(Color.WHITE);
+                eb.setTextSize(11f);
+                eb.setTypeface(null, Typeface.BOLD);
+                eb.setAllCaps(false);
+                boolean sel = eName.equals(browserEngine);
+                eb.setBackground(pill(Color.parseColor(sel ? colors1[i] : "#27272A"), 10, sel ? Color.WHITE : Color.parseColor("#52525B")));
+                LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(0, dp(38), 1f);
+                elp.setMargins(dp(3), dp(2), dp(3), dp(2));
+                eb.setLayoutParams(elp);
+                eb.setOnClickListener(v -> {
+                  dialog.dismiss();
+                  switchBrowserEngine(eName);
+                });
+                engRow1.addView(eb);
+              }
+              panel.addView(engRow1);
+              LinearLayout engRow2 = new LinearLayout(this);
+              engRow2.setOrientation(LinearLayout.HORIZONTAL);
+              engRow2.setWeightSum(2f);
+              String[] engines2 = {"Brave", "Quetta"};
+              String[] colors2 = {"#EF4444", "#8B5CF6"};
+              for (int i = 0; i < 2; i++) {
+                final String eName = engines2[i];
+                Button eb = new Button(this);
+                eb.setText(("" + eName).equals(browserEngine) ? "● " + eName : eName);
+                eb.setTextColor(Color.WHITE);
+                eb.setTextSize(11f);
+                eb.setTypeface(null, Typeface.BOLD);
+                eb.setAllCaps(false);
+                boolean sel = eName.equals(browserEngine);
+                eb.setBackground(pill(Color.parseColor(sel ? colors2[i] : "#27272A"), 10, sel ? Color.WHITE : Color.parseColor("#52525B")));
+                LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(0, dp(38), 1f);
+                elp.setMargins(dp(3), dp(4), dp(3), dp(2));
+                eb.setLayoutParams(elp);
+                eb.setOnClickListener(v -> {
+                  dialog.dismiss();
+                  switchBrowserEngine(eName);
+                });
+                engRow2.addView(eb);
+              }
+              panel.addView(engRow2);
               CheckBox cbAutoClear = new CheckBox(this);
               cbAutoClear.setText("অটো রিফ্রেশ");
               cbAutoClear.setTextColor(Color.parseColor("#E2E8F0"));
@@ -1294,7 +1408,7 @@ jobs:
                 s.setUseWideViewPort(true);
                 s.setLoadWithOverviewMode(true);
                 if (isDesktopMode) {
-                  s.setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Safari/537.36");
+                  s.setUserAgentString(buildDesktopUa());
                   webView.setInitialScale(0);
                 } else {
                   s.setUserAgentString(ua);
@@ -1826,6 +1940,7 @@ jobs:
             @SuppressLint("SetJavaScriptEnabled") @SuppressWarnings("deprecation")
             private void setupWebView() {
               WebSettings s = webView.getSettings();
+              webView.setBackgroundColor(Color.BLACK);
               s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
               s.setUseWideViewPort(true);
               s.setLoadWithOverviewMode(true);
@@ -1843,7 +1958,13 @@ jobs:
               s.setSaveFormData(false);
               s.setSavePassword(false);
               try { if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) WebSettingsCompat.setSafeBrowsingEnabled(s, true); } catch (Throwable ignored) {}
-              try { WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, true); } catch (Throwable ignored) {}
+              try {
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+                  WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, true);
+                } else if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+                  WebSettingsCompat.setForceDark(s, WebSettingsCompat.FORCE_DARK_ON);
+                }
+              } catch (Throwable ignored) {}
               if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                 try { WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, Collections.emptySet()); } catch (Throwable ignored) {}
               }
@@ -2565,9 +2686,6 @@ jobs:
                 int[] sc = IOS_SCREENS[rng.nextInt(IOS_SCREENS.length)];
                 scrW = sc[0]; scrH = sc[1]; dprX = sc[2];
                 spoofHW = 6; spoofMem = -1;
-                String[] iosV = {"17_5", "17_4", "17_2", "16_6", "16_3", "15_8"};
-                String v = iosV[rng.nextInt(iosV.length)];
-                ua = "Mozilla/5.0 (iPhone; CPU iPhone OS " + v + " like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
               } else {
                 String nxt = AND_MODELS[rng.nextInt(AND_MODELS.length)];
                 if (nxt.equals(model) && AND_MODELS.length > 1) nxt = AND_MODELS[(rng.nextInt(AND_MODELS.length - 1) + 1) % AND_MODELS.length];
@@ -2576,8 +2694,8 @@ jobs:
                 scrW = sc[0]; scrH = sc[1]; dprX = sc[2] + rng.nextInt(3);
                 int[] hws = {4, 6, 8}; spoofHW = hws[rng.nextInt(hws.length)];
                 int[] mems = {4, 6, 8}; spoofMem = mems[rng.nextInt(mems.length)];
-                ua = "Mozilla/5.0 (Linux; Android 14; " + model + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Mobile Safari/537.36";
               }
+              buildUaForCurrentProfile();
               nr = rng.nextInt(7) - 3; ng = rng.nextInt(7) - 3; nb = rng.nextInt(7) - 3;
               if (nr == 0 && ng == 0 && nb == 0) nr = 1;
               if (privacy != null) privacy.newSessionSeed();
@@ -2590,14 +2708,15 @@ jobs:
               if (txtStatus == null) return;
               String m = M_ONE.equals(runMode) ? "1-Time" : "All-Time", mb = getStatusMbText();
               String dev = isDesktopMode ? "💻" : (isIOS ? "📱" : "🤖");
+              String eng = "[" + browserEngine + "] ";
               if (proxyOn) {
                 String ip = exitIp.isEmpty() ? "Connected" : exitIp;
                 txtStatus.setTextColor(proxyDead ? Color.parseColor("#FF5252") : Color.parseColor("#00E676"));
-                txtStatus.setText(dev + model + " | " + curCode + "(" + curIg + ") | " + ip + " | " + mb + " [" + m + "]");
+                txtStatus.setText(eng + dev + model + " | " + curCode + "(" + curIg + ") | " + ip + " | " + mb + " [" + m + "]");
                 if (btnProxyTop != null) btnProxyTop.setBackgroundResource(R.drawable.bg_btn_proxy_on);
               } else {
                 txtStatus.setTextColor(Color.parseColor("#FFD54F"));
-                txtStatus.setText(dev + model + " | " + curCode + "(" + curIg + ") | " + curTz + " | Direct | " + mb);
+                txtStatus.setText(eng + dev + model + " | " + curCode + "(" + curIg + ") | " + curTz + " | Direct | " + mb);
                 if (btnProxyTop != null) btnProxyTop.setBackgroundResource(R.drawable.bg_btn_dark);
               }
             }
@@ -2605,12 +2724,13 @@ jobs:
               int offFb = -(TimeZone.getTimeZone(curTz).getOffset(System.currentTimeMillis()) / 60000);
               String tz=curTz.replace("'",""), lg=curPrimary.replace("'",""), sl=curIg.replace("'",""), mj=chromeMajor.replace("'",""), fl=chromeFull.replace("'",""), md=model.replace("'","");
               String plat = isDesktopMode ? "Win32" : (isIOS ? "iPhone" : "Linux armv8l");
-              String memJs = isIOS
+              String memJs = (isIOS || "Firefox".equals(browserEngine))
                 ? "try{delete Object.getPrototypeOf(navigator).deviceMemory;}catch(e){try{Object.defineProperty(navigator,'deviceMemory',{get:function(){return undefined;},configurable:true});}catch(e2){}}"
                 : "try{Object.defineProperty(Navigator.prototype,'deviceMemory',{get:function(){return " + spoofMem + ";},configurable:true});}catch(e){}";
-              String uadJs = isIOS
+              String brandName = "Brave".equals(browserEngine) ? "Brave" : ("Quetta".equals(browserEngine) ? "Quetta" : "Google Chrome");
+              String uadJs = (isIOS || "Firefox".equals(browserEngine))
                 ? "try{delete Object.getPrototypeOf(navigator).userAgentData;}catch(e){try{Object.defineProperty(navigator,'userAgentData',{get:function(){return undefined;},configurable:true});}catch(e2){}}"
-                : "try{var uad={brands:[{brand:'Chromium',version:'"+mj+"'},{brand:'Google Chrome',version:'"+mj+"'},{brand:'Not_A Brand',version:'24'}],mobile:" + (!isDesktopMode) + ",platform:'" + (isDesktopMode ? "Windows" : "Android") + "',getHighEntropyValues:function(){return Promise.resolve({architecture:'',bitness:'',brands:this.brands,fullVersionList:[{brand:'Chromium',version:'"+fl+"'},{brand:'Google Chrome',version:'"+fl+"'}],mobile:" + (!isDesktopMode) + ",model:'"+md+"',platform:'" + (isDesktopMode ? "Windows" : "Android") + "',platformVersion:'14.0.0',uaFullVersion:'"+fl+"'});},toJSON:function(){return{brands:this.brands,mobile:" + (!isDesktopMode) + ",platform:'" + (isDesktopMode ? "Windows" : "Android") + "'};}};Object.defineProperty(Navigator.prototype,'userAgentData',{get:function(){return uad;},configurable:true});}catch(e){}";
+                : "try{var uad={brands:[{brand:'Chromium',version:'"+mj+"'},{brand:'"+brandName+"',version:'"+mj+"'},{brand:'Not_A Brand',version:'24'}],mobile:" + (!isDesktopMode) + ",platform:'" + (isDesktopMode ? "Windows" : "Android") + "',getHighEntropyValues:function(){return Promise.resolve({architecture:'',bitness:'',brands:this.brands,fullVersionList:[{brand:'Chromium',version:'"+fl+"'},{brand:'"+brandName+"',version:'"+fl+"'}],mobile:" + (!isDesktopMode) + ",model:'"+md+"',platform:'" + (isDesktopMode ? "Windows" : "Android") + "',platformVersion:'14.0.0',uaFullVersion:'"+fl+"'});},toJSON:function(){return{brands:this.brands,mobile:" + (!isDesktopMode) + ",platform:'" + (isDesktopMode ? "Windows" : "Android") + "'};}};Object.defineProperty(Navigator.prototype,'userAgentData',{get:function(){return uad;},configurable:true});}catch(e){}";
               return "(function(){"
                 + "try{Object.defineProperty(Navigator.prototype,'webdriver',{get:function(){return false;},configurable:true});}catch(e){}"
                 + "try{Object.defineProperty(navigator,'webdriver',{get:function(){return false;},configurable:true});}catch(e){}"
