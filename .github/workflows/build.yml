@@ -832,6 +832,103 @@ jobs:
             }
           }
           EOF
+      - name: Write PrivacySandbox.java
+        run: |
+          cat << 'EOF' > app/src/main/java/com/secure/metabrowser/PrivacySandbox.java
+          package com.secure.metabrowser;
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.webkit.WebViewDatabase;
+          import java.security.SecureRandom;
+          import java.util.Random;
+          public class PrivacySandbox {
+            private static final String PREFS = "MetaBrowserPrefs";
+            private static final String K_SEED = "privacy_session_seed";
+            private static final String[] WEBGL_VENDORS = {
+              "Google Inc. (ARM)",
+              "Google Inc. (Qualcomm)",
+              "Google Inc. (Imagination)"
+            };
+            private static final String[] WEBGL_RENDERERS = {
+              "ANGLE (ARM, Mali-G715, OpenGL ES 3.2)",
+              "ANGLE (ARM, Mali-G610, OpenGL ES 3.2)",
+              "ANGLE (Qualcomm, Adreno (TM) 750, OpenGL ES 3.2)",
+              "ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)",
+              "ANGLE (Imagination Technologies, PowerVR Rogue GE8320, OpenGL ES 3.2)"
+            };
+            private final Context context;
+            private final SharedPreferences prefs;
+            private long seed;
+            private String webglVendor;
+            private String webglRenderer;
+            public PrivacySandbox(Context ctx) {
+              this.context = ctx.getApplicationContext();
+              this.prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+              this.seed = prefs.getLong(K_SEED, 0L);
+              if (this.seed == 0L) {
+                this.seed = System.currentTimeMillis();
+                prefs.edit().putLong(K_SEED, this.seed).apply();
+              }
+              randomizeWebgl();
+            }
+            public void newSessionSeed() {
+              this.seed = System.currentTimeMillis() ^ (new SecureRandom().nextLong());
+              prefs.edit().putLong(K_SEED, this.seed).apply();
+              randomizeWebgl();
+            }
+            private void randomizeWebgl() {
+              Random r = new Random(seed);
+              this.webglVendor = WEBGL_VENDORS[r.nextInt(WEBGL_VENDORS.length)];
+              this.webglRenderer = WEBGL_RENDERERS[r.nextInt(WEBGL_RENDERERS.length)];
+            }
+            public String getAdditionalJs() {
+              String v = webglVendor.replace("\\", "\\\\").replace("'", "\\'");
+              String r = webglRenderer.replace("\\", "\\\\").replace("'", "\\'");
+              Random rand = new Random(seed);
+              int a1 = rand.nextInt(3) - 1;
+              int a2 = rand.nextInt(3) - 1;
+              int a3 = rand.nextInt(3) - 1;
+              if (a1 == 0 && a2 == 0 && a3 == 0) a1 = 1;
+              int sd = ((a1 + 2) * 131 + (a2 + 2) * 17 + (a3 + 2) * 7) >>> 0;
+              return "(function(){"
+                + "if(window.__psp)return;window.__psp=1;"
+                + "try{var _vgp=WebGLRenderingContext.prototype.getParameter;"
+                + "WebGLRenderingContext.prototype.getParameter=function(p){"
+                + "if(p===37445)return'" + v + "';"
+                + "if(p===37446)return'" + r + "';"
+                + "return _vgp.apply(this,arguments);};"
+                + "try{var _vgp2=WebGL2RenderingContext.prototype.getParameter;"
+                + "WebGL2RenderingContext.prototype.getParameter=function(p){"
+                + "if(p===37445)return'" + v + "';"
+                + "if(p===37446)return'" + r + "';"
+                + "return _vgp2.apply(this,arguments);};"
+                + "}catch(e2){}"
+                + "}catch(e){}"
+                + "try{if(window.AudioBuffer&&AudioBuffer.prototype.getChannelData){"
+                + "var _gcd=AudioBuffer.prototype.getChannelData;"
+                + "AudioBuffer.prototype.getChannelData=function(){"
+                + "var a=_gcd.apply(this,arguments);"
+                + "try{var n=Math.min(a.length,200000);var _sd=" + sd + ";"
+                + "for(var i=0;i<n;i++){var _v=((i*2654435761+_sd)>>>0);"
+                + "_v=((_v^(_v>>>15))*0x85ebca6b)>>>0;"
+                + "a[i]+=(((_v&0xffff)/65535)-0.5)*1e-8;}"
+                + "}catch(ee){}"
+                + "return a;};}}catch(e){}"
+                + "try{Object.defineProperty(navigator,'mediaDevices',{get:function(){return undefined;},configurable:true});}catch(e){}"
+                + "try{Object.defineProperty(navigator,'getUserMedia',{get:function(){return undefined;},configurable:true});}catch(e){}"
+                + "try{Object.defineProperty(navigator,'webkitGetUserMedia',{get:function(){return undefined;},configurable:true});}catch(e){}"
+                + "})();";
+            }
+            public void enhancedWipe() {
+              try {
+                WebViewDatabase db = WebViewDatabase.getInstance(context);
+                db.clearHttpAuthUsernamePassword();
+              } catch (Throwable ignored) {}
+              try { context.deleteDatabase("webview.db"); } catch (Throwable ignored) {}
+              try { context.deleteDatabase("webviewCache.db"); } catch (Throwable ignored) {}
+            }
+          }
+          EOF
       - name: Write MainActivity.java
         run: |
           cat << 'EOF' > app/src/main/java/com/secure/metabrowser/MainActivity.java
@@ -935,6 +1032,7 @@ jobs:
             private MediaPlayer splashPlayer; private boolean splashActive = false;
             private int trackIdx = 0;
             private SharedPreferences prefs; private ScriptHandler docHandler;
+            private PrivacySandbox privacy;
             private String curCountry="Italy", curCode="IT", curTz="Europe/Rome", curAccept="it-IT,it;q=0.9", curPrimary="it-IT", curIg="it";
             private String proxyTemplate="", proxyCustomCode="IT", chromeFull="131.0.6778.200", chromeMajor="131", model="Pixel 8 Pro", ua="";
             private boolean proxyOn=false, proxyDead=false, saver=true, autoStopSched=false, spinInit=false, skipSpin=false, pageHasError=false, showMiniBubble=false;
@@ -1007,6 +1105,7 @@ jobs:
               wipeStepList = findViewById(R.id.wipeStepList);
               splashPoweredLabel = findViewById(R.id.splashPoweredLabel);
               splashPoweredName = findViewById(R.id.splashPoweredName);
+              privacy = new PrivacySandbox(this);
               detectChrome(); randomizeFp(); setupWebView(); setupSpinner(); setupFloatingBubble();
               updateFloatingBubbleState();
               View refBtn = findViewById(R.id.btnRefresh);
@@ -1989,6 +2088,7 @@ jobs:
               if (cb != null) { cb.setPrimaryClip(ClipData.newPlainText("Instagram Cookies", c)); Toast.makeText(this, "Instagram cookies copied!", Toast.LENGTH_SHORT).show(); }
             }
             private void wipeAll() {
+              if (privacy != null) privacy.enhancedWipe();
               handler.removeCallbacks(singleRefreshTask);
               refreshPending = false;
               autoStopSched = false; pageHasError = false;
@@ -2101,6 +2201,7 @@ jobs:
               }
               nr = rng.nextInt(7) - 3; ng = rng.nextInt(7) - 3; nb = rng.nextInt(7) - 3;
               if (nr == 0 && ng == 0 && nb == 0) nr = 1;
+              if (privacy != null) privacy.newSessionSeed();
             }
             private void loadUrl(String u) {
               if (webView == null || isFinishing() || isDestroyed()) return;
@@ -2156,10 +2257,10 @@ jobs:
             private void regDocScript() {
               if (webView == null) return;
               if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-                try { if (docHandler != null) { docHandler.remove(); docHandler = null; } docHandler = WebViewCompat.addDocumentStartJavaScript(webView, buildSpoofJs(), Collections.singleton("*")); } catch (Throwable ignored) {}
+                try { if (docHandler != null) { docHandler.remove(); docHandler = null; } docHandler = WebViewCompat.addDocumentStartJavaScript(webView, buildSpoofJs() + (privacy != null ? privacy.getAdditionalJs() : ""), Collections.singleton("*")); } catch (Throwable ignored) {}
               }
             }
-            private void injectJs(WebView v) { if (v != null) try { v.evaluateJavascript(buildSpoofJs(), null); } catch (Throwable ignored) {} }
+            private void injectJs(WebView v) { if (v != null) try { v.evaluateJavascript(buildSpoofJs() + (privacy != null ? privacy.getAdditionalJs() : ""), null); } catch (Throwable ignored) {} }
             private int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
             @Override protected void onPause() { super.onPause(); saveBytes(); stopSplashSound(); if (webView != null) { webView.onPause(); webView.pauseTimers(); } }
             @Override protected void onResume() { super.onResume(); if (webView != null) { webView.onResume(); webView.resumeTimers(); } }
