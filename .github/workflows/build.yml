@@ -169,7 +169,6 @@ jobs:
               </LinearLayout>
               <FrameLayout android:id="@+id/webContainer" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="#000000">
                 <WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000"/>
-                <org.mozilla.geckoview.GeckoView android:id="@+id/geckoView" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000" android:visibility="gone"/>
                 <LinearLayout android:id="@+id/floatingStopBubble" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="55dp" android:layout_marginEnd="16dp" android:background="@drawable/bg_floating_start" android:elevation="10dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="7dp" android:paddingEnd="8dp" android:paddingBottom="7dp" android:visibility="gone">
                   <TextView android:id="@+id/btnBubbleStop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:text="▶ START" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold"/>
                   <TextView android:id="@+id/btnBubbleDismiss" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:paddingStart="8dp" android:paddingEnd="4dp" android:text="✕" android:textColor="#FFCDD2" android:textSize="12sp" android:textStyle="bold"/>
@@ -1040,10 +1039,6 @@ jobs:
           import androidx.webkit.*;
           import org.json.JSONArray;
           import org.json.JSONObject;
-          import org.mozilla.geckoview.GeckoRuntime;
-          import org.mozilla.geckoview.GeckoRuntimeSettings;
-          import org.mozilla.geckoview.GeckoSession;
-          import org.mozilla.geckoview.GeckoView;
           import java.io.*;
           import java.net.HttpURLConnection;
           import java.net.InetSocketAddress;
@@ -1101,9 +1096,6 @@ jobs:
             private final List<ObjectAnimator> beatAnims = new ArrayList<>();
             private final List<View> barViews = new ArrayList<>();
             private WebView webView;
-            private GeckoView geckoView;
-            private static GeckoRuntime geckoRuntime;
-            private GeckoSession geckoSession;
             private Spinner spinner; private ArrayAdapter<String> spinAd;
             private TextView txtStatus, txtLoading, btnBubbleStop, btnBubbleDismiss;
             private Button btnProxyTop;
@@ -1144,12 +1136,8 @@ jobs:
               refreshPending = false;
               if (isFinishing() || isDestroyed() || webView == null) return;
               showLoading(hasInternet() ? "Net Checking..." : "No Internet!");
-              if ("Firefox".equals(browserEngine) && geckoSession != null) {
-                geckoSession.reload();
-              } else {
-                try { webView.clearCache(false); } catch (Throwable ignored) {}
-                injectJs(webView);
-              }
+              try { webView.clearCache(false); } catch (Throwable ignored) {}
+              injectJs(webView);
               if (proxyOn) verifyIp(() -> hideLoading());
               else { updateStatus(); handler.postDelayed(this::hideLoading, 850); }
             };
@@ -1182,7 +1170,6 @@ jobs:
               try { proto = LocalProxyBridge.Protocol.valueOf(prefs.getString(K_PROTO, "AUTO")); } catch (Exception e) { proto = LocalProxyBridge.Protocol.AUTO; }
               spinner = findViewById(R.id.countrySpinner); txtStatus = findViewById(R.id.txtStatus);
               webView = findViewById(R.id.webView);
-              geckoView = findViewById(R.id.geckoView);
               btnProxyTop = findViewById(R.id.btnProxy);
               loadingOverlay = findViewById(R.id.loadingOverlay); txtLoading = findViewById(R.id.txtLoading);
               floatingStopBubble = findViewById(R.id.floatingStopBubble);
@@ -1199,7 +1186,7 @@ jobs:
               splashPoweredLabel = findViewById(R.id.splashPoweredLabel);
               splashPoweredName = findViewById(R.id.splashPoweredName);
               privacy = new PrivacySandbox(this);
-              detectChrome(); randomizeFp(); setupWebView(); setupGeckoView(); setupSpinner(); setupFloatingBubble();
+              detectChrome(); randomizeFp(); setupWebView(); setupSpinner(); setupFloatingBubble();
               updateFloatingBubbleState();
               View refBtn = findViewById(R.id.btnRefresh);
               refBtn.setOnClickListener(v -> smartNetRefresh());
@@ -1213,55 +1200,22 @@ jobs:
               try { bridge.startBridge(); } catch (Exception ignored) {}
               handler.postDelayed(ticker, 1000);
               showSplashScreen();
-              applyEngineVisibility();
               if (M_ALL.equals(runMode) && prefs.getBoolean(K_ACT, false) && !proxyTemplate.isEmpty() && planMb != 0f) {
                 startProxy(false, () -> loadUrl(igUrl()));
               } else {
                 clearSysProxy(() -> loadUrl(igUrl()));
               }
             }
-            private void setupGeckoView() {
-              try {
-                if (geckoRuntime == null) {
-                  GeckoRuntimeSettings settings = new GeckoRuntimeSettings.Builder()
-                    .preferredColorScheme(GeckoRuntimeSettings.COLOR_SCHEME_DARK)
-                    .automaticFontSizeAdjustment(true)
-                    .build();
-                  geckoRuntime = GeckoRuntime.create(this, settings);
-                }
-                geckoSession = new GeckoSession();
-                geckoSession.open(geckoRuntime);
-                if (geckoView != null) {
-                  geckoView.setBackgroundColor(Color.BLACK);
-                  geckoView.setSession(geckoSession);
-                }
-              } catch (Throwable t) {
-                Log.e("GeckoView", "Init failed", t);
-              }
-            }
-            private void applyEngineVisibility() {
-              if ("Firefox".equals(browserEngine) && geckoView != null && geckoSession != null) {
-                if (webView != null) webView.setVisibility(View.GONE);
-                geckoView.setVisibility(View.VISIBLE);
-              } else {
-                if (geckoView != null) geckoView.setVisibility(View.GONE);
-                if (webView != null) webView.setVisibility(View.VISIBLE);
-              }
-            }
             private void switchBrowserEngine(String engine) {
               browserEngine = engine;
               prefs.edit().putString(K_ENGINE, browserEngine).apply();
               buildUaForCurrentProfile();
-              applyEngineVisibility();
-              if ("Firefox".equals(engine) && geckoSession != null) {
-                showLoading("Loading Real Firefox Engine...");
-                geckoSession.loadUri(igUrl());
-                handler.postDelayed(this::hideLoading, 1200);
-              } else if (webView != null) {
+              if (webView != null) {
+                WebSettings s = webView.getSettings();
                 if (!isDesktopMode) {
-                  webView.getSettings().setUserAgentString(ua);
+                  s.setUserAgentString(ua);
                 } else {
-                  webView.getSettings().setUserAgentString(buildDesktopUa());
+                  s.setUserAgentString(buildDesktopUa());
                 }
                 regDocScript();
                 injectJs(webView);
@@ -1269,7 +1223,7 @@ jobs:
                 webView.reload();
               }
               updateStatus();
-              Toast.makeText(this, engine + " Engine Activated (Dark Mode & Security synced)", Toast.LENGTH_SHORT).show();
+              Toast.makeText(this, engine + " Engine Activated (Lightweight & High Security)", Toast.LENGTH_SHORT).show();
             }
             private String buildDesktopUa() {
               if ("Firefox".equals(browserEngine)) {
@@ -1949,11 +1903,6 @@ jobs:
               lastRefreshTap = 0;
               pageHasError = false;
               showLoading("Reloading Page...");
-              if ("Firefox".equals(browserEngine) && geckoSession != null) {
-                geckoSession.reload();
-                handler.postDelayed(this::hideLoading, 1000);
-                return;
-              }
               if (webView == null) return;
               String curUrl = webView.getUrl();
               if (curUrl != null && curUrl.contains("/accounts/login")) loadUrl(igUrl());
@@ -2120,10 +2069,6 @@ jobs:
               });
             }
             private void reloadIfOnLoginOrWhoer() {
-              if ("Firefox".equals(browserEngine) && geckoSession != null) {
-                geckoSession.reload();
-                return;
-              }
               if (webView == null) return;
               String u = webView.getUrl();
               if (u != null && u.contains("/accounts/login")) loadUrl(igUrl());
@@ -2758,12 +2703,7 @@ jobs:
               if (privacy != null) privacy.newSessionSeed();
             }
             private void loadUrl(String u) {
-              if (isFinishing() || isDestroyed()) return;
-              if ("Firefox".equals(browserEngine) && geckoSession != null) {
-                geckoSession.loadUri(u);
-                return;
-              }
-              if (webView == null) return;
+              if (isFinishing() || isDestroyed() || webView == null) return;
               Map<String, String> h = new HashMap<>(); h.put("Accept-Language", curAccept); h.put("DNT", "1"); h.put("Sec-GPC", "1"); webView.loadUrl(u, h);
             }
             private void updateStatus() {
@@ -2833,7 +2773,6 @@ jobs:
             }
             @Override protected void onDestroy() {
               super.onDestroy(); saveBytes(); stopSplashSound(); stopBeatAnims();
-              if (geckoSession != null) { try { geckoSession.close(); } catch (Throwable ignored) {} }
               if (isFinishing() && autoClearOnExit) {
                 try {
                   if (privacy != null) privacy.enhancedWipe();
@@ -2871,11 +2810,7 @@ jobs:
                   c = open(rf, encoding="utf-8").read()
                   if "storage-download.googleapis.com" not in c:
                       c = re.sub(r"(repositories\s*\{)",
-                                 "\\1\n        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }\n        maven { url 'https://maven.mozilla.org/maven2/' }",
-                                 c)
-                  elif "maven.mozilla.org" not in c:
-                      c = re.sub(r"(repositories\s*\{)",
-                                 "\\1\n        maven { url 'https://maven.mozilla.org/maven2/' }",
+                                 "\\1\n        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }",
                                  c)
                   c = re.sub(r"(com\.android\.tools\.build:gradle:)[^\s'\"]+", r"\g<1>8.7.3", c)
                   c = re.sub(r"(id\s*['\"]com\.android\.(?:application|library)['\"]\s+version\s+['\"])[^'\"]+(['\"])", r"\g<1>8.7.3\g<2>", c)
@@ -2888,7 +2823,6 @@ jobs:
               if "namespace" not in c: c = re.sub(r"(android\s*\{)", r"\1\n    namespace 'com.secure.metabrowser'", c, count=1)
               if "androidx.webkit:webkit" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.webkit:webkit:1.12.1'", c, count=1)
               if "androidx.appcompat:appcompat" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.appcompat:appcompat:1.7.0'", c, count=1)
-              if "org.mozilla.geckoview" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'org.mozilla.geckoview:geckoview:133.0.20241121140525'", c, count=1)
               open(ag, "w", encoding="utf-8").write(c)
           sp = "app/src/main/res/values/strings.xml"
           if os.path.exists(sp): open(sp, "w", encoding="utf-8").write(re.sub(r'(<string name="app_name">)[^<]*(</string>)', r'\1Phantom Browse\2', open(sp, encoding="utf-8").read()))
