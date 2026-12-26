@@ -168,7 +168,8 @@ jobs:
                 <TextView android:id="@+id/txtStatus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:text="Phantom Browse Initializing..." android:textColor="#00E676" android:textSize="11sp"/>
               </LinearLayout>
               <FrameLayout android:id="@+id/webContainer" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="#000000">
-                <WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="match_parent"/>
+                <WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000"/>
+                <org.mozilla.geckoview.GeckoView android:id="@+id/geckoView" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000" android:visibility="gone"/>
                 <LinearLayout android:id="@+id/floatingStopBubble" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="55dp" android:layout_marginEnd="16dp" android:background="@drawable/bg_floating_start" android:elevation="10dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="7dp" android:paddingEnd="8dp" android:paddingBottom="7dp" android:visibility="gone">
                   <TextView android:id="@+id/btnBubbleStop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:text="▶ START" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold"/>
                   <TextView android:id="@+id/btnBubbleDismiss" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:paddingStart="8dp" android:paddingEnd="4dp" android:text="✕" android:textColor="#FFCDD2" android:textSize="12sp" android:textStyle="bold"/>
@@ -1039,6 +1040,10 @@ jobs:
           import androidx.webkit.*;
           import org.json.JSONArray;
           import org.json.JSONObject;
+          import org.mozilla.geckoview.GeckoRuntime;
+          import org.mozilla.geckoview.GeckoRuntimeSettings;
+          import org.mozilla.geckoview.GeckoSession;
+          import org.mozilla.geckoview.GeckoView;
           import java.io.*;
           import java.net.HttpURLConnection;
           import java.net.InetSocketAddress;
@@ -1095,7 +1100,11 @@ jobs:
             private final Random rng = new Random();
             private final List<ObjectAnimator> beatAnims = new ArrayList<>();
             private final List<View> barViews = new ArrayList<>();
-            private WebView webView; private Spinner spinner; private ArrayAdapter<String> spinAd;
+            private WebView webView;
+            private GeckoView geckoView;
+            private static GeckoRuntime geckoRuntime;
+            private GeckoSession geckoSession;
+            private Spinner spinner; private ArrayAdapter<String> spinAd;
             private TextView txtStatus, txtLoading, btnBubbleStop, btnBubbleDismiss;
             private Button btnProxyTop;
             private View loadingOverlay, floatingStopBubble, startupSplashOverlay;
@@ -1135,8 +1144,12 @@ jobs:
               refreshPending = false;
               if (isFinishing() || isDestroyed() || webView == null) return;
               showLoading(hasInternet() ? "Net Checking..." : "No Internet!");
-              try { webView.clearCache(false); } catch (Throwable ignored) {}
-              injectJs(webView);
+              if ("Firefox".equals(browserEngine) && geckoSession != null) {
+                geckoSession.reload();
+              } else {
+                try { webView.clearCache(false); } catch (Throwable ignored) {}
+                injectJs(webView);
+              }
               if (proxyOn) verifyIp(() -> hideLoading());
               else { updateStatus(); handler.postDelayed(this::hideLoading, 850); }
             };
@@ -1168,7 +1181,9 @@ jobs:
               bridge.setSessionBytes(prefs.getLong(K_USED_B, 0L));
               try { proto = LocalProxyBridge.Protocol.valueOf(prefs.getString(K_PROTO, "AUTO")); } catch (Exception e) { proto = LocalProxyBridge.Protocol.AUTO; }
               spinner = findViewById(R.id.countrySpinner); txtStatus = findViewById(R.id.txtStatus);
-              webView = findViewById(R.id.webView); btnProxyTop = findViewById(R.id.btnProxy);
+              webView = findViewById(R.id.webView);
+              geckoView = findViewById(R.id.geckoView);
+              btnProxyTop = findViewById(R.id.btnProxy);
               loadingOverlay = findViewById(R.id.loadingOverlay); txtLoading = findViewById(R.id.txtLoading);
               floatingStopBubble = findViewById(R.id.floatingStopBubble);
               btnBubbleStop = findViewById(R.id.btnBubbleStop);
@@ -1184,7 +1199,7 @@ jobs:
               splashPoweredLabel = findViewById(R.id.splashPoweredLabel);
               splashPoweredName = findViewById(R.id.splashPoweredName);
               privacy = new PrivacySandbox(this);
-              detectChrome(); randomizeFp(); setupWebView(); setupSpinner(); setupFloatingBubble();
+              detectChrome(); randomizeFp(); setupWebView(); setupGeckoView(); setupSpinner(); setupFloatingBubble();
               updateFloatingBubbleState();
               View refBtn = findViewById(R.id.btnRefresh);
               refBtn.setOnClickListener(v -> smartNetRefresh());
@@ -1198,17 +1213,51 @@ jobs:
               try { bridge.startBridge(); } catch (Exception ignored) {}
               handler.postDelayed(ticker, 1000);
               showSplashScreen();
+              applyEngineVisibility();
               if (M_ALL.equals(runMode) && prefs.getBoolean(K_ACT, false) && !proxyTemplate.isEmpty() && planMb != 0f) {
                 startProxy(false, () -> loadUrl(igUrl()));
               } else {
                 clearSysProxy(() -> loadUrl(igUrl()));
               }
             }
+            private void setupGeckoView() {
+              try {
+                if (geckoRuntime == null) {
+                  GeckoRuntimeSettings settings = new GeckoRuntimeSettings.Builder()
+                    .preferredColorScheme(GeckoRuntimeSettings.COLOR_SCHEME_DARK)
+                    .automaticFontSizeAdjustment(true)
+                    .build();
+                  geckoRuntime = GeckoRuntime.create(this, settings);
+                }
+                geckoSession = new GeckoSession();
+                geckoSession.open(geckoRuntime);
+                if (geckoView != null) {
+                  geckoView.setBackgroundColor(Color.BLACK);
+                  geckoView.setSession(geckoSession);
+                }
+              } catch (Throwable t) {
+                Log.e("GeckoView", "Init failed", t);
+              }
+            }
+            private void applyEngineVisibility() {
+              if ("Firefox".equals(browserEngine) && geckoView != null && geckoSession != null) {
+                if (webView != null) webView.setVisibility(View.GONE);
+                geckoView.setVisibility(View.VISIBLE);
+              } else {
+                if (geckoView != null) geckoView.setVisibility(View.GONE);
+                if (webView != null) webView.setVisibility(View.VISIBLE);
+              }
+            }
             private void switchBrowserEngine(String engine) {
               browserEngine = engine;
               prefs.edit().putString(K_ENGINE, browserEngine).apply();
               buildUaForCurrentProfile();
-              if (webView != null) {
+              applyEngineVisibility();
+              if ("Firefox".equals(engine) && geckoSession != null) {
+                showLoading("Loading Real Firefox Engine...");
+                geckoSession.loadUri(igUrl());
+                handler.postDelayed(this::hideLoading, 1200);
+              } else if (webView != null) {
                 if (!isDesktopMode) {
                   webView.getSettings().setUserAgentString(ua);
                 } else {
@@ -1220,7 +1269,7 @@ jobs:
                 webView.reload();
               }
               updateStatus();
-              Toast.makeText(this, engine + " Engine Activated (Proxy & Security synced)", Toast.LENGTH_SHORT).show();
+              Toast.makeText(this, engine + " Engine Activated (Dark Mode & Security synced)", Toast.LENGTH_SHORT).show();
             }
             private String buildDesktopUa() {
               if ("Firefox".equals(browserEngine)) {
@@ -1430,7 +1479,6 @@ jobs:
               root.setPadding(dp(20), dp(18), dp(20), dp(18));
               root.setBackground(pill(Color.parseColor("#0F172A"), 20, Color.parseColor("#334155")));
 
-              // Header
               LinearLayout hdr = new LinearLayout(this);
               hdr.setOrientation(LinearLayout.HORIZONTAL);
               hdr.setGravity(Gravity.CENTER_VERTICAL);
@@ -1472,7 +1520,6 @@ jobs:
 
               root.addView(hdr);
 
-              // Input Row with Paste button
               LinearLayout inputRow = new LinearLayout(this);
               inputRow.setOrientation(LinearLayout.HORIZONTAL);
               inputRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -1507,7 +1554,6 @@ jobs:
               inputRow.addView(pasteBtn, new LinearLayout.LayoutParams(dp(56), dp(32)));
               root.addView(inputRow);
 
-              // Glowing Code Display Card
               LinearLayout codeCard = new LinearLayout(this);
               codeCard.setOrientation(LinearLayout.VERTICAL);
               codeCard.setGravity(Gravity.CENTER);
@@ -1536,7 +1582,6 @@ jobs:
 
               root.addView(codeCard);
 
-              // Copy Button
               Button copyBtn = new Button(this);
               copyBtn.setText("COPY 6-DIGIT CODE");
               copyBtn.setTextColor(Color.WHITE);
@@ -1899,18 +1944,22 @@ jobs:
               if (loadingOverlay != null) loadingOverlay.setVisibility(View.GONE);
             }
             private void forceReloadCurrentPage() {
-              if (webView == null) return;
               handler.removeCallbacks(singleRefreshTask);
               refreshPending = false;
               lastRefreshTap = 0;
               pageHasError = false;
               showLoading("Reloading Page...");
+              if ("Firefox".equals(browserEngine) && geckoSession != null) {
+                geckoSession.reload();
+                handler.postDelayed(this::hideLoading, 1000);
+                return;
+              }
+              if (webView == null) return;
               String curUrl = webView.getUrl();
               if (curUrl != null && curUrl.contains("/accounts/login")) loadUrl(igUrl());
               else webView.reload();
             }
             private void smartNetRefresh() {
-              if (webView == null) return;
               long now = System.currentTimeMillis();
               if (pageHasError || refreshPending || (now - lastRefreshTap) < 1600) {
                 forceReloadCurrentPage();
@@ -1941,6 +1990,10 @@ jobs:
             private void setupWebView() {
               WebSettings s = webView.getSettings();
               webView.setBackgroundColor(Color.BLACK);
+              webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                s.setForceDark(WebSettings.FORCE_DARK_ON);
+              }
               s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
               s.setUseWideViewPort(true);
               s.setLoadWithOverviewMode(true);
@@ -2067,6 +2120,10 @@ jobs:
               });
             }
             private void reloadIfOnLoginOrWhoer() {
+              if ("Firefox".equals(browserEngine) && geckoSession != null) {
+                geckoSession.reload();
+                return;
+              }
               if (webView == null) return;
               String u = webView.getUrl();
               if (u != null && u.contains("/accounts/login")) loadUrl(igUrl());
@@ -2701,7 +2758,12 @@ jobs:
               if (privacy != null) privacy.newSessionSeed();
             }
             private void loadUrl(String u) {
-              if (webView == null || isFinishing() || isDestroyed()) return;
+              if (isFinishing() || isDestroyed()) return;
+              if ("Firefox".equals(browserEngine) && geckoSession != null) {
+                geckoSession.loadUri(u);
+                return;
+              }
+              if (webView == null) return;
               Map<String, String> h = new HashMap<>(); h.put("Accept-Language", curAccept); h.put("DNT", "1"); h.put("Sec-GPC", "1"); webView.loadUrl(u, h);
             }
             private void updateStatus() {
@@ -2732,6 +2794,7 @@ jobs:
                 ? "try{delete Object.getPrototypeOf(navigator).userAgentData;}catch(e){try{Object.defineProperty(navigator,'userAgentData',{get:function(){return undefined;},configurable:true});}catch(e2){}}"
                 : "try{var uad={brands:[{brand:'Chromium',version:'"+mj+"'},{brand:'"+brandName+"',version:'"+mj+"'},{brand:'Not_A Brand',version:'24'}],mobile:" + (!isDesktopMode) + ",platform:'" + (isDesktopMode ? "Windows" : "Android") + "',getHighEntropyValues:function(){return Promise.resolve({architecture:'',bitness:'',brands:this.brands,fullVersionList:[{brand:'Chromium',version:'"+fl+"'},{brand:'"+brandName+"',version:'"+fl+"'}],mobile:" + (!isDesktopMode) + ",model:'"+md+"',platform:'" + (isDesktopMode ? "Windows" : "Android") + "',platformVersion:'14.0.0',uaFullVersion:'"+fl+"'});},toJSON:function(){return{brands:this.brands,mobile:" + (!isDesktopMode) + ",platform:'" + (isDesktopMode ? "Windows" : "Android") + "'};}};Object.defineProperty(Navigator.prototype,'userAgentData',{get:function(){return uad;},configurable:true});}catch(e){}";
               return "(function(){"
+                + "try{var _ds=document.createElement('style');_ds.id='__phantom_dark';_ds.innerHTML='html,body{background:#000000!important;color-scheme:dark!important;}';if(document.documentElement&&!document.getElementById('__phantom_dark'))document.documentElement.appendChild(_ds);}catch(e){}"
                 + "try{Object.defineProperty(Navigator.prototype,'webdriver',{get:function(){return false;},configurable:true});}catch(e){}"
                 + "try{Object.defineProperty(navigator,'webdriver',{get:function(){return false;},configurable:true});}catch(e){}"
                 + "try{var om=window.matchMedia;window.matchMedia=function(q){if(typeof q==='string'&&/prefers-color-scheme\\s*:\\s*dark/i.test(q)){return{matches:true,media:q,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},onchange:null,dispatchEvent:function(){return false;}};}return om.call(window,q);};}catch(e){}"
@@ -2770,6 +2833,7 @@ jobs:
             }
             @Override protected void onDestroy() {
               super.onDestroy(); saveBytes(); stopSplashSound(); stopBeatAnims();
+              if (geckoSession != null) { try { geckoSession.close(); } catch (Throwable ignored) {} }
               if (isFinishing() && autoClearOnExit) {
                 try {
                   if (privacy != null) privacy.enhancedWipe();
@@ -2807,7 +2871,11 @@ jobs:
                   c = open(rf, encoding="utf-8").read()
                   if "storage-download.googleapis.com" not in c:
                       c = re.sub(r"(repositories\s*\{)",
-                                 "\\1\n        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }",
+                                 "\\1\n        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }\n        maven { url 'https://maven.mozilla.org/maven2/' }",
+                                 c)
+                  elif "maven.mozilla.org" not in c:
+                      c = re.sub(r"(repositories\s*\{)",
+                                 "\\1\n        maven { url 'https://maven.mozilla.org/maven2/' }",
                                  c)
                   c = re.sub(r"(com\.android\.tools\.build:gradle:)[^\s'\"]+", r"\g<1>8.7.3", c)
                   c = re.sub(r"(id\s*['\"]com\.android\.(?:application|library)['\"]\s+version\s+['\"])[^'\"]+(['\"])", r"\g<1>8.7.3\g<2>", c)
@@ -2820,7 +2888,7 @@ jobs:
               if "namespace" not in c: c = re.sub(r"(android\s*\{)", r"\1\n    namespace 'com.secure.metabrowser'", c, count=1)
               if "androidx.webkit:webkit" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.webkit:webkit:1.12.1'", c, count=1)
               if "androidx.appcompat:appcompat" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'androidx.appcompat:appcompat:1.7.0'", c, count=1)
-              c = re.sub(r"\n\s*implementation\s+'org\.mozilla\.geckoview:[^']*'", "", c)
+              if "org.mozilla.geckoview" not in c: c = re.sub(r"(dependencies\s*\{)", r"\1\n    implementation 'org.mozilla.geckoview:geckoview:133.0.20241121140525'", c, count=1)
               open(ag, "w", encoding="utf-8").write(c)
           sp = "app/src/main/res/values/strings.xml"
           if os.path.exists(sp): open(sp, "w", encoding="utf-8").write(re.sub(r'(<string name="app_name">)[^<]*(</string>)', r'\1Phantom Browse\2', open(sp, encoding="utf-8").read()))
