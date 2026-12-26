@@ -1244,60 +1244,182 @@ jobs:
               isDesktopMode = !isDesktopMode;
               if (webView != null) {
                 WebSettings s = webView.getSettings();
+                s.setSupportZoom(true);
+                s.setBuiltInZoomControls(true);
+                s.setDisplayZoomControls(false);
+                s.setUseWideViewPort(true);
+                s.setLoadWithOverviewMode(true);
                 if (isDesktopMode) {
                   s.setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Safari/537.36");
-                  s.setUseWideViewPort(true);
-                  s.setLoadWithOverviewMode(true);
+                  webView.setInitialScale(0);
                 } else {
                   s.setUserAgentString(ua);
-                  s.setUseWideViewPort(true);
-                  s.setLoadWithOverviewMode(true);
+                  webView.setInitialScale(0);
                 }
+                regDocScript();
                 webView.reload();
               }
               updateStatus();
-              Toast.makeText(this, isDesktopMode ? "Desktop Mode Enabled" : "Mobile Mode Enabled", Toast.LENGTH_SHORT).show();
+              Toast.makeText(this, isDesktopMode ? "Desktop Mode Enabled (Pinch to zoom)" : "Mobile Mode Enabled", Toast.LENGTH_SHORT).show();
             }
             private void showTotpGeneratorDialog() {
               if (isFinishing() || isDestroyed()) return;
-              LinearLayout container = new LinearLayout(this);
-              container.setOrientation(LinearLayout.VERTICAL);
-              container.setPadding(dp(18), dp(14), dp(18), dp(10));
+              Dialog dialog = new Dialog(this);
+              dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+              LinearLayout root = new LinearLayout(this);
+              root.setOrientation(LinearLayout.VERTICAL);
+              root.setPadding(dp(20), dp(18), dp(20), dp(18));
+              root.setBackground(pill(Color.parseColor("#0F172A"), 20, Color.parseColor("#334155")));
+
+              // Header
+              LinearLayout hdr = new LinearLayout(this);
+              hdr.setOrientation(LinearLayout.HORIZONTAL);
+              hdr.setGravity(Gravity.CENTER_VERTICAL);
+              hdr.setPadding(0, 0, 0, dp(14));
+
+              ImageView icon = new ImageView(this);
+              icon.setImageResource(R.drawable.ic_app_badge);
+              hdr.addView(icon, new LinearLayout.LayoutParams(dp(28), dp(28)));
+
+              LinearLayout titleCol = new LinearLayout(this);
+              titleCol.setOrientation(LinearLayout.VERTICAL);
+              titleCol.setPadding(dp(10), 0, 0, 0);
+
+              TextView title = new TextView(this);
+              title.setText("2FA Key Generator");
+              title.setTextColor(Color.WHITE);
+              title.setTextSize(16f);
+              title.setTypeface(null, Typeface.BOLD);
+              titleCol.addView(title);
+
+              TextView subtitle = new TextView(this);
+              subtitle.setText("Phantom Secure TOTP Authenticator");
+              subtitle.setTextColor(Color.parseColor("#94A3B8"));
+              subtitle.setTextSize(10.5f);
+              titleCol.addView(subtitle);
+
+              hdr.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+              TextView closeX = new TextView(this);
+              closeX.setText("✕");
+              closeX.setTextColor(Color.parseColor("#94A3B8"));
+              closeX.setTextSize(16f);
+              closeX.setTypeface(null, Typeface.BOLD);
+              closeX.setGravity(Gravity.CENTER);
+              closeX.setBackground(pill(Color.parseColor("#1E293B"), 14, Color.parseColor("#334155")));
+              closeX.setPadding(dp(8), dp(4), dp(8), dp(4));
+              closeX.setOnClickListener(v -> dialog.dismiss());
+              hdr.addView(closeX, new LinearLayout.LayoutParams(dp(30), dp(30)));
+
+              root.addView(hdr);
+
+              // Input Row with Paste button
+              LinearLayout inputRow = new LinearLayout(this);
+              inputRow.setOrientation(LinearLayout.HORIZONTAL);
+              inputRow.setGravity(Gravity.CENTER_VERTICAL);
+              inputRow.setBackground(pill(Color.parseColor("#1E293B"), 12, Color.parseColor("#475569")));
+              inputRow.setPadding(dp(12), dp(4), dp(6), dp(4));
+
               EditText secretInput = new EditText(this);
               secretInput.setHint("Paste Secret Key (Base32)");
+              secretInput.setHintTextColor(Color.parseColor("#64748B"));
+              secretInput.setTextColor(Color.WHITE);
+              secretInput.setTextSize(12.5f);
               secretInput.setSingleLine(true);
-              container.addView(secretInput);
+              secretInput.setBackgroundColor(Color.TRANSPARENT);
+              secretInput.setPadding(0, dp(8), dp(6), dp(8));
+              inputRow.addView(secretInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+              Button pasteBtn = new Button(this);
+              pasteBtn.setText("PASTE");
+              pasteBtn.setTextColor(Color.WHITE);
+              pasteBtn.setTextSize(10f);
+              pasteBtn.setTypeface(null, Typeface.BOLD);
+              pasteBtn.setAllCaps(false);
+              pasteBtn.setBackground(pill(Color.parseColor("#3B82F6"), 8, 0));
+              pasteBtn.setOnClickListener(v -> {
+                String cl = readClip();
+                if (cl.isEmpty()) {
+                  Toast.makeText(this, "Clipboard empty!", Toast.LENGTH_SHORT).show();
+                } else {
+                  secretInput.setText(cl.trim());
+                }
+              });
+              inputRow.addView(pasteBtn, new LinearLayout.LayoutParams(dp(56), dp(32)));
+              root.addView(inputRow);
+
+              // Glowing Code Display Card
+              LinearLayout codeCard = new LinearLayout(this);
+              codeCard.setOrientation(LinearLayout.VERTICAL);
+              codeCard.setGravity(Gravity.CENTER);
+              codeCard.setPadding(dp(16), dp(18), dp(16), dp(14));
+              codeCard.setBackground(pill(Color.parseColor("#111827"), 14, Color.parseColor("#7C3AED")));
+              LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+              cardLp.setMargins(0, dp(16), 0, dp(14));
+              codeCard.setLayoutParams(cardLp);
+
               TextView codeDisplay = new TextView(this);
-              codeDisplay.setText("------");
+              codeDisplay.setText("• • • • • •");
+              codeDisplay.setTextColor(Color.parseColor("#38BDF8"));
               codeDisplay.setTextSize(30f);
               codeDisplay.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
               codeDisplay.setGravity(Gravity.CENTER);
-              codeDisplay.setPadding(0, dp(12), 0, dp(4));
-              container.addView(codeDisplay);
+              codeDisplay.setLetterSpacing(0.18f);
+              codeCard.addView(codeDisplay);
+
               TextView countdownDisplay = new TextView(this);
               countdownDisplay.setText("Next refresh: 30s");
+              countdownDisplay.setTextColor(Color.parseColor("#94A3B8"));
+              countdownDisplay.setTextSize(11.5f);
               countdownDisplay.setGravity(Gravity.CENTER);
-              container.addView(countdownDisplay);
+              countdownDisplay.setPadding(0, dp(8), 0, 0);
+              codeCard.addView(countdownDisplay);
+
+              root.addView(codeCard);
+
+              // Copy Button
               Button copyBtn = new Button(this);
-              copyBtn.setText("Copy Code");
+              copyBtn.setText("COPY 6-DIGIT CODE");
+              copyBtn.setTextColor(Color.WHITE);
+              copyBtn.setTextSize(12.5f);
+              copyBtn.setTypeface(null, Typeface.BOLD);
               copyBtn.setAllCaps(false);
-              container.addView(copyBtn);
-              AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("2FA Key Generator")
-                .setView(container)
-                .setNegativeButton("Close", null)
-                .create();
+              GradientDrawable copyBg = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.parseColor("#7C3AED"), Color.parseColor("#2563EB")}
+              );
+              copyBg.setCornerRadius(dp(12));
+              copyBtn.setBackground(copyBg);
+              LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+              copyBtn.setLayoutParams(copyLp);
+              root.addView(copyBtn);
+
+              dialog.setContentView(root);
+              if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                dialog.getWindow().setLayout(dp(320), ViewGroup.LayoutParams.WRAP_CONTENT);
+              }
+
               Handler th = new Handler(Looper.getMainLooper());
               Runnable updater = new Runnable() {
                 @Override public void run() {
                   long rem = 30 - ((System.currentTimeMillis() / 1000L) % 30);
-                  countdownDisplay.setText("Next refresh: " + rem + "s");
+                  countdownDisplay.setText("Next refresh in " + rem + "s");
+                  countdownDisplay.setTextColor(rem <= 5 ? Color.parseColor("#FB7185") : Color.parseColor("#94A3B8"));
                   String sec = secretInput.getText().toString().trim();
                   if (!sec.isEmpty()) {
-                    try { codeDisplay.setText(TotpUtil.generateCode(sec)); }
-                    catch (Exception e) { codeDisplay.setText("Invalid Key"); }
+                    try {
+                      String code = TotpUtil.generateCode(sec);
+                      codeDisplay.setText(code);
+                      codeDisplay.setTextColor(Color.parseColor("#00E676"));
+                    } catch (Exception e) {
+                      codeDisplay.setText("Invalid Key");
+                      codeDisplay.setTextColor(Color.parseColor("#FB7185"));
+                    }
                   } else {
-                    codeDisplay.setText("------");
+                    codeDisplay.setText("• • • • • •");
+                    codeDisplay.setTextColor(Color.parseColor("#38BDF8"));
                   }
                   th.postDelayed(this, 1000L);
                 }
@@ -1656,8 +1778,12 @@ jobs:
             @SuppressLint("SetJavaScriptEnabled") @SuppressWarnings("deprecation")
             private void setupWebView() {
               WebSettings s = webView.getSettings();
-              s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true); s.setUseWideViewPort(true);
-              s.setLoadWithOverviewMode(true); s.setBuiltInZoomControls(true); s.setDisplayZoomControls(false);
+              s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
+              s.setUseWideViewPort(true);
+              s.setLoadWithOverviewMode(true);
+              s.setSupportZoom(true);
+              s.setBuiltInZoomControls(true);
+              s.setDisplayZoomControls(false);
               s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
               s.setAllowFileAccess(false);
               s.setAllowContentAccess(false);
@@ -1694,6 +1820,9 @@ jobs:
                   super.onPageFinished(v, u);
                   hideLoading();
                   injectJs(v);
+                  if (isDesktopMode) {
+                    v.evaluateJavascript("try{var mv=document.querySelector('meta[name=\"viewport\"]');if(mv){mv.setAttribute('content','width=1280, initial-scale=0.3, minimum-scale=0.1, maximum-scale=5.0, user-scalable=yes');}else{var m=document.createElement('meta');m.name='viewport';m.content='width=1280, initial-scale=0.3, minimum-scale=0.1, maximum-scale=5.0, user-scalable=yes';document.head.appendChild(m);}}catch(e){}", null);
+                  }
                   CookieManager.getInstance().flush();
                   checkOneTimeDone(u);
                   updateStatus();
