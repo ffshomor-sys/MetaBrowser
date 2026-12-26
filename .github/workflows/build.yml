@@ -1,4 +1,4 @@
-name: Build Phantom Browser APK
+Name: Build Phantom Browser APK
 on:
   push:
     branches:
@@ -1063,10 +1063,13 @@ jobs:
             private final List<Integer> customDurs = new ArrayList<>();
             private final Runnable stopClipTask = this::stopSplashSound;
             private final List<String> spinItems = new ArrayList<>(Arrays.asList("Italy","USA","UK","Germany","France","Spain","Canada","Custom"));
-            private static final String[] AND_MODELS = {"Pixel 8 Pro","SM-S928B","SM-S918B","Pixel 7 Pro","SM-A556B","2311DRK48G","CPH2581","SM-S926B","Redmi Note 13 Pro","Infinix X6886"};
-            private static final String[] IOS_MODELS = {"iPhone 15 Pro","iPhone 15 Pro Max","iPhone 14 Pro","iPhone 13","iPhone 12 Pro Max"};
-            private static final int[][] AND_SCREENS = {{412,915,35},{393,851,30},{412,892,26},{360,780,30},{412,892,28}};
-            private static final int[][] IOS_SCREENS = {{393,852,30},{430,932,30},{390,844,30},{390,844,30},{414,896,30}};
+            private static final String[] AND_MODELS = {"Pixel 8 Pro","Pixel 9 Pro","Pixel 7 Pro","SM-S928B","SM-S926B","SM-S918B","SM-S911B","SM-A556B","SM-A546B","SM-G998B","2311DRK48G","23127PN0CG","CPH2581","CPH2449","Redmi Note 13 Pro","Redmi Note 12","Infinix X6886","RMX3840","V2308","M2102J20SG"};
+            private static final String[] IOS_MODELS = {"iPhone 16 Pro","iPhone 16","iPhone 15 Pro Max","iPhone 15 Pro","iPhone 15","iPhone 14 Pro","iPhone 14","iPhone 13 Pro","iPhone 12 Pro Max"};
+            private static final String[] DESK_OS = {"Windows NT 10.0; Win64; x64","Windows NT 11.0; Win64; x64","Macintosh; Intel Mac OS X 10_15_7","Macintosh; Intel Mac OS X 14_5"};
+            private static final String[] DESK_CHROME_VERS = {"131.0.6778.200","131.0.6778.108","132.0.6834.83","130.0.6723.116","129.0.6668.100","128.0.6613.137"};
+            private static final String[] DESK_FF_VERS = {"133.0","132.0","131.0","130.0","129.0","128.0"};
+            private static final int[][] AND_SCREENS = {{412,915,35},{393,851,30},{412,892,26},{360,780,30},{412,892,28},{384,854,28},{400,888,30}};
+            private static final int[][] IOS_SCREENS = {{393,852,30},{430,932,30},{390,844,30},{414,896,30},{402,874,30},{440,956,30}};
             private static class CP { final String code, name, tz, accept, primary, ig;
               CP(String c, String n, String t, String p, String i) { code=c; name=n; tz=t; primary=p; ig=i; accept=p+","+i.split("-")[0]+";q=0.9"; }
             }
@@ -1109,6 +1112,7 @@ jobs:
             private PrivacySandbox privacy;
             private String curCountry="Italy", curCode="IT", curTz="Europe/Rome", curAccept="it-IT,it;q=0.9", curPrimary="it-IT", curIg="it";
             private String proxyTemplate="", proxyCustomCode="IT", chromeFull="131.0.6778.200", chromeMajor="131", model="Pixel 8 Pro", ua="";
+            private String deskOs="Windows NT 10.0; Win64; x64", deskChrome="131.0.6778.200", deskFf="133.0";
             private String browserEngine="Phantom";
             private boolean proxyOn=false, proxyDead=false, saver=true, autoStopSched=false, spinInit=false, skipSpin=false, pageHasError=false, showMiniBubble=false;
             private boolean splashMuted=false;
@@ -1227,16 +1231,16 @@ jobs:
             }
             private String buildDesktopUa() {
               if ("Firefox".equals(browserEngine)) {
-                return "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0";
+                return "Mozilla/5.0 (" + deskOs + "; rv:" + deskFf + ") Gecko/20100101 Firefox/" + deskFf;
               }
-              return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Safari/537.36";
+              return "Mozilla/5.0 (" + deskOs + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + deskChrome + " Safari/537.36";
             }
             private void buildUaForCurrentProfile() {
               if ("Firefox".equals(browserEngine)) {
                 if (isIOS) {
-                  ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/133.0 Mobile/15E148 Safari/605.1.15";
+                  ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/" + deskFf + " Mobile/15E148 Safari/605.1.15";
                 } else {
-                  ua = "Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0";
+                  ua = "Mozilla/5.0 (Android 14; Mobile; rv:" + deskFf + ") Gecko/" + deskFf + " Firefox/" + deskFf;
                 }
               } else if ("Brave".equals(browserEngine)) {
                 if (isIOS) {
@@ -2616,7 +2620,7 @@ jobs:
                   "✓  Cache & storage wiped",
                   "✓  History & form data cleared",
                   "✓  User-Agent rotated",
-                  "✓  Device model changed",
+                  "✓  Device model & PC OS changed",
                   "✓  Canvas & audio noise reset",
                   "✓  IP rotated (new proxy)",
                   "✓  Timezone & language locked"
@@ -2660,6 +2664,7 @@ jobs:
                 cm.flush();
                 randomizeFp();
                 if (!isDesktopMode) webView.getSettings().setUserAgentString(ua);
+                else webView.getSettings().setUserAgentString(buildDesktopUa());
                 regDocScript();
                 boolean rotated = false;
                 if (proxyPool.size() > 1) {
@@ -2682,6 +2687,11 @@ jobs:
               }));
             }
             private void randomizeFp() {
+              deskOs = DESK_OS[rng.nextInt(DESK_OS.length)];
+              deskChrome = DESK_CHROME_VERS[rng.nextInt(DESK_CHROME_VERS.length)];
+              deskFf = DESK_FF_VERS[rng.nextInt(DESK_FF_VERS.length)];
+              chromeFull = deskChrome;
+              chromeMajor = chromeFull.split("\\.")[0];
               isIOS = rng.nextInt(100) < 40;
               if (isIOS) {
                 model = IOS_MODELS[rng.nextInt(IOS_MODELS.length)];
