@@ -984,6 +984,9 @@ jobs:
                 + "try{Object.defineProperty(navigator,'mediaDevices',{get:function(){return undefined;},configurable:true});}catch(e){}"
                 + "try{Object.defineProperty(navigator,'getUserMedia',{get:function(){return undefined;},configurable:true});}catch(e){}"
                 + "try{Object.defineProperty(navigator,'webkitGetUserMedia',{get:function(){return undefined;},configurable:true});}catch(e){}"
+                + "try{if(navigator.geolocation){var _gf=function(ok,err){if(typeof err==='function')err({code:1,message:'Permission denied'});};navigator.geolocation.getCurrentPosition=_gf;navigator.geolocation.watchPosition=function(ok,err){_gf(ok,err);return 0;};}}catch(e){}"
+                + "try{Object.defineProperty(navigator,'doNotTrack',{get:function(){return '1';},configurable:true});}catch(e){}"
+                + "try{Object.defineProperty(navigator,'globalPrivacyControl',{get:function(){return true;},configurable:true});}catch(e){}"
                 + "})();";
             }
             public void enhancedWipe() {
@@ -1049,7 +1052,7 @@ jobs:
             private static final String PREFS="MetaBrowserPrefs", K_IDX="country_idx", K_MODE="proxy_mode", K_PROTO="proxy_proto",
                 K_SYNC="country_sync", K_CODE="custom_code", K_PROXY_CODE="proxy_custom_code", K_TPL="proxy_template",
                 K_ACT="proxy_active", K_SAV="data_saver", K_PLAN_MB="proxy_plan_mb", K_USED_B="proxy_used_bytes",
-                K_BUBBLE="mini_bubble_enabled", K_MUTE="splash_muted", K_POOL="proxy_pool", K_POOL_IDX="proxy_pool_idx",
+                K_BUBBLE="mini_bubble_enabled", K_AUTO_CLEAR="auto_clear_on_exit", K_MUTE="splash_muted", K_POOL="proxy_pool", K_POOL_IDX="proxy_pool_idx",
                 K_PLAYLIST="splash_playlist_json", K_PLAY_IDX="splash_playlist_idx", K_FB_VER="splash_fb_ver", K_SPLASH_MS="splash_duration_ms",
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
                 IG_LOGIN="https://www.instagram.com/accounts/login/";
@@ -1108,6 +1111,7 @@ jobs:
             private boolean splashMuted=false;
             private boolean isIOS=false;
             private boolean isDesktopMode=false;
+            private boolean autoClearOnExit=false;
             private int nr=1, ng=-1, nb=1, spoofHW=8, spoofMem=8, scrW=412, scrH=915, dprX=35;
             private long lastRefreshTap = 0;
             private float planMb = 0f;
@@ -1144,6 +1148,7 @@ jobs:
               runMode = prefs.getString(K_MODE, M_ALL); syncMode = prefs.getString(K_SYNC, S_AUTO);
               saver = prefs.getBoolean(K_SAV, true); planMb = prefs.getFloat(K_PLAN_MB, 0f);
               showMiniBubble = prefs.getBoolean(K_BUBBLE, false);
+              autoClearOnExit = prefs.getBoolean(K_AUTO_CLEAR, false);
               splashMuted = prefs.getBoolean(K_MUTE, false);
               loadSyncedPlaylist();
               syncSplashFromFirebase();
@@ -1258,6 +1263,19 @@ jobs:
               row.addView(btn2faKey);
               row.addView(btnDesk);
               panel.addView(row);
+              CheckBox cbAutoClear = new CheckBox(this);
+              cbAutoClear.setText("অটো রিফ্রেশ");
+              cbAutoClear.setTextColor(Color.parseColor("#E2E8F0"));
+              cbAutoClear.setTextSize(12f);
+              cbAutoClear.setChecked(autoClearOnExit);
+              LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+              cbLp.setMargins(dp(4), dp(10), dp(4), 0);
+              cbAutoClear.setLayoutParams(cbLp);
+              cbAutoClear.setOnCheckedChangeListener((btn, isChecked) -> {
+                autoClearOnExit = isChecked;
+                prefs.edit().putBoolean(K_AUTO_CLEAR, autoClearOnExit).apply();
+              });
+              panel.addView(cbAutoClear);
               dialog.setContentView(panel);
               if (dialog.getWindow() != null) {
                 dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -1799,7 +1817,11 @@ jobs:
               return u.contains("doubleclick.net") || u.contains("googlesyndication") || u.contains("google-analytics") || u.contains("googletagmanager")
                 || u.contains("adservice.google") || u.contains("pagead2") || u.contains("facebook.net/signals") || u.contains("logging_client_events")
                 || u.contains("/ajax/bz") || u.contains("crashlytics") || u.contains("sentry.io") || u.contains("mc.yandex") || u.contains("hotjar")
-                || u.contains("taboola") || u.contains(".mp4") || u.contains(".m4a") || u.contains(".webm") || u.contains(".m3u8") || u.contains(".ts?");
+                || u.contains("taboola") || u.contains("pixel.facebook.com") || u.contains("bat.bing.com")
+                || u.contains("analytics.tiktok.com") || u.contains("ads-twitter.com") || u.contains("fingerprintjs")
+                || u.contains("fpjs.io") || u.contains("cdn.segment.com") || u.contains("mixpanel.com")
+                || u.contains("amplitude.com") || u.contains("clarity.ms")
+                || u.contains(".mp4") || u.contains(".m4a") || u.contains(".webm") || u.contains(".m3u8") || u.contains(".ts?");
             }
             @SuppressLint("SetJavaScriptEnabled") @SuppressWarnings("deprecation")
             private void setupWebView() {
@@ -1813,6 +1835,9 @@ jobs:
               s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
               s.setAllowFileAccess(false);
               s.setAllowContentAccess(false);
+              s.setAllowFileAccessFromFileURLs(false);
+              s.setAllowUniversalAccessFromFileURLs(false);
+              s.setGeolocationEnabled(false);
               s.setMediaPlaybackRequiresUserGesture(true);
               s.setUserAgentString(ua);
               s.setSaveFormData(false);
@@ -2559,7 +2584,7 @@ jobs:
             }
             private void loadUrl(String u) {
               if (webView == null || isFinishing() || isDestroyed()) return;
-              Map<String, String> h = new HashMap<>(); h.put("Accept-Language", curAccept); webView.loadUrl(u, h);
+              Map<String, String> h = new HashMap<>(); h.put("Accept-Language", curAccept); h.put("DNT", "1"); h.put("Sec-GPC", "1"); webView.loadUrl(u, h);
             }
             private void updateStatus() {
               if (txtStatus == null) return;
@@ -2625,6 +2650,20 @@ jobs:
             }
             @Override protected void onDestroy() {
               super.onDestroy(); saveBytes(); stopSplashSound(); stopBeatAnims();
+              if (isFinishing() && autoClearOnExit) {
+                try {
+                  if (privacy != null) privacy.enhancedWipe();
+                  if (webView != null) {
+                    webView.clearCache(true);
+                    webView.clearHistory();
+                    webView.clearFormData();
+                    webView.clearSslPreferences();
+                  }
+                  WebStorage.getInstance().deleteAllData();
+                  CookieManager.getInstance().removeAllCookies(null);
+                  CookieManager.getInstance().flush();
+                } catch (Throwable ignored) {}
+              }
               handler.removeCallbacksAndMessages(null); bridge.stopBridge(); pQueue.shutdownNow(); ipExec.shutdownNow();
             }
           }
