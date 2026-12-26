@@ -117,6 +117,7 @@ jobs:
           w("app/src/main/res/drawable/bg_btn_cookie.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#1E88E5" android:endColor="#1565C0" android:angle="270"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_ig.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#833AB4" android:centerColor="#E1306C" android:endColor="#F77737" android:angle="45"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_btn_wipe.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#E53935" android:endColor="#B71C1C" android:angle="270"/><corners android:radius="10dp"/></shape>')
+          w("app/src/main/res/drawable/bg_btn_tools.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#7C3AED" android:endColor="#4C1D95" android:angle="270"/><stroke android:width="1dp" android:color="#A78BFA"/><corners android:radius="10dp"/></shape>')
           w("app/src/main/res/drawable/bg_loading_card.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#111622"/><stroke android:width="1.5dp" android:color="#2E3B52"/><corners android:radius="18dp"/></shape>')
           w("app/src/main/res/drawable/bg_floating_stop.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#E53935" android:endColor="#B71C1C" android:angle="270"/><stroke android:width="1.5dp" android:color="#FF8A80"/><corners android:radius="24dp"/></shape>')
           w("app/src/main/res/drawable/bg_floating_start.xml", '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:startColor="#00C853" android:endColor="#1B5E20" android:angle="270"/><stroke android:width="1.5dp" android:color="#69F0AE"/><corners android:radius="24dp"/></shape>')
@@ -153,13 +154,14 @@ jobs:
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
               <LinearLayout android:id="@+id/topBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#0A0D14" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="6dp" android:paddingTop="42dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
-                <Spinner android:id="@+id/countrySpinner" android:layout_width="76dp" android:layout_height="36dp" android:background="@drawable/bg_spinner_pill" android:popupBackground="#1A202C" android:spinnerMode="dropdown"/>
-                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btnRefresh" android:layout_width="34dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:background="@drawable/bg_btn_dark" android:contentDescription="Refresh" android:padding="8dp" android:scaleType="centerInside" android:src="@drawable/ic_refresh"/>
-                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnProxy" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="1" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="PROXY" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
-                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIp" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IP" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
-                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnCookie" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="1.1" android:background="@drawable/bg_btn_cookie" android:drawableTop="@drawable/ic_copy" android:drawablePadding="1dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingTop="4dp" android:paddingEnd="2dp" android:paddingBottom="2dp" android:singleLine="true" android:text="COOKIE" android:textColor="#FFFFFF" android:textSize="7.5sp" android:textStyle="bold"/>
-                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIg" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.8" android:background="@drawable/bg_btn_ig" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="IG" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
-                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnWipe" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="3dp" android:layout_weight="0.95" android:background="@drawable/bg_btn_wipe" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:singleLine="true" android:text="WIPE" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold"/>
+                <Spinner android:id="@+id/countrySpinner" android:layout_width="68dp" android:layout_height="36dp" android:background="@drawable/bg_spinner_pill" android:popupBackground="#1A202C" android:spinnerMode="dropdown"/>
+                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btnRefresh" android:layout_width="30dp" android:layout_height="36dp" android:layout_marginStart="2dp" android:background="@drawable/bg_btn_dark" android:contentDescription="Refresh" android:padding="6dp" android:scaleType="centerInside" android:src="@drawable/ic_refresh"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnProxy" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="2dp" android:layout_weight="0.95" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="1dp" android:singleLine="true" android:text="PROXY" android:textColor="#FFFFFF" android:textSize="8sp" android:textStyle="bold"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIp" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="2dp" android:layout_weight="0.65" android:background="@drawable/bg_btn_dark" android:minWidth="0dp" android:minHeight="0dp" android:padding="1dp" android:singleLine="true" android:text="IP" android:textColor="#FFFFFF" android:textSize="8sp" android:textStyle="bold"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnCookie" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="2dp" android:layout_weight="1.0" android:background="@drawable/bg_btn_cookie" android:drawableTop="@drawable/ic_copy" android:drawablePadding="1dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="1dp" android:paddingTop="4dp" android:paddingEnd="1dp" android:paddingBottom="2dp" android:singleLine="true" android:text="COOKIE" android:textColor="#FFFFFF" android:textSize="7sp" android:textStyle="bold"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnIg" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="2dp" android:layout_weight="0.65" android:background="@drawable/bg_btn_ig" android:minWidth="0dp" android:minHeight="0dp" android:padding="1dp" android:singleLine="true" android:text="IG" android:textColor="#FFFFFF" android:textSize="8sp" android:textStyle="bold"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnWipe" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="2dp" android:layout_weight="0.85" android:background="@drawable/bg_btn_wipe" android:minWidth="0dp" android:minHeight="0dp" android:padding="1dp" android:singleLine="true" android:text="WIPE" android:textColor="#FFFFFF" android:textSize="8sp" android:textStyle="bold"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnTools" android:layout_width="0dp" android:layout_height="36dp" android:layout_marginStart="2dp" android:layout_weight="0.9" android:background="@drawable/bg_btn_tools" android:minWidth="0dp" android:minHeight="0dp" android:padding="1dp" android:singleLine="true" android:text="TOOLS" android:textColor="#FFFFFF" android:textSize="8sp" android:textStyle="bold"/>
               </LinearLayout>
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#06080C" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="4dp" android:paddingEnd="8dp" android:paddingBottom="4dp">
                 <ImageView android:id="@+id/imgAppBadge" android:layout_width="17dp" android:layout_height="17dp" android:layout_marginEnd="6dp" android:contentDescription="Phantom Browse" android:src="@drawable/ic_app_badge"/>
@@ -200,6 +202,45 @@ jobs:
             </FrameLayout>
           </FrameLayout>""")
           PYEOF
+      - name: Write TotpUtil.java
+        run: |
+          cat << 'EOF' > app/src/main/java/com/secure/metabrowser/TotpUtil.java
+          package com.secure.metabrowser;
+          import java.nio.ByteBuffer;
+          import javax.crypto.Mac;
+          import javax.crypto.spec.SecretKeySpec;
+          public class TotpUtil {
+            private static final String BASE32_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+            public static String generateCode(String base32Secret) throws Exception {
+              byte[] key = decodeBase32(base32Secret);
+              long counter = (System.currentTimeMillis() / 1000L) / 30L;
+              byte[] data = ByteBuffer.allocate(8).putLong(counter).array();
+              Mac mac = Mac.getInstance("HmacSHA1");
+              mac.init(new SecretKeySpec(key, "HmacSHA1"));
+              byte[] hash = mac.doFinal(data);
+              int offset = hash[hash.length - 1] & 0x0F;
+              int binary = ((hash[offset] & 0x7F) << 24)
+                  | ((hash[offset + 1] & 0xFF) << 16)
+                  | ((hash[offset + 2] & 0xFF) << 8)
+                  | (hash[offset + 3] & 0xFF);
+              return String.format("%06d", binary % 1_000_000);
+            }
+            private static byte[] decodeBase32(String input) {
+              String clean = input.toUpperCase().replaceAll("[^A-Z2-7]", "");
+              byte[] result = new byte[(clean.length() * 5) / 8];
+              int buffer = 0, bitsLeft = 0, index = 0;
+              for (char c : clean.toCharArray()) {
+                buffer = (buffer << 5) | BASE32_CHARS.indexOf(c);
+                bitsLeft += 5;
+                if (bitsLeft >= 8) {
+                  result[index++] = (byte) ((buffer >> (bitsLeft - 8)) & 0xFF);
+                  bitsLeft -= 8;
+                }
+              }
+              return result;
+            }
+          }
+          EOF
       - name: Write LocalProxyBridge.java
         run: |
           cat << 'EOF' > app/src/main/java/com/secure/metabrowser/LocalProxyBridge.java
@@ -936,8 +977,10 @@ jobs:
           import android.animation.ObjectAnimator;
           import android.animation.ValueAnimator;
           import android.annotation.SuppressLint;
+          import android.app.Dialog;
           import android.content.*;
           import android.graphics.*;
+          import android.graphics.drawable.ColorDrawable;
           import android.graphics.drawable.GradientDrawable;
           import android.media.MediaPlayer;
           import android.net.ConnectivityManager;
@@ -1038,6 +1081,7 @@ jobs:
             private boolean proxyOn=false, proxyDead=false, saver=true, autoStopSched=false, spinInit=false, skipSpin=false, pageHasError=false, showMiniBubble=false;
             private boolean splashMuted=false;
             private boolean isIOS=false;
+            private boolean isDesktopMode=false;
             private int nr=1, ng=-1, nb=1, spoofHW=8, spoofMem=8, scrW=412, scrH=915, dprX=35;
             private long lastRefreshTap = 0;
             private float planMb = 0f;
@@ -1116,6 +1160,7 @@ jobs:
               findViewById(R.id.btnCookie).setOnClickListener(v -> copyCookies());
               findViewById(R.id.btnIg).setOnClickListener(v -> openIg());
               findViewById(R.id.btnWipe).setOnClickListener(v -> wipeAll());
+              findViewById(R.id.btnTools).setOnClickListener(v -> showToolsPanel());
               try { bridge.startBridge(); } catch (Exception ignored) {}
               handler.postDelayed(ticker, 1000);
               showSplashScreen();
@@ -1124,6 +1169,152 @@ jobs:
               } else {
                 clearSysProxy(() -> loadUrl(igUrl()));
               }
+            }
+            private void showToolsPanel() {
+              if (isFinishing() || isDestroyed()) return;
+              Dialog dialog = new Dialog(this);
+              dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+              LinearLayout panel = new LinearLayout(this);
+              panel.setOrientation(LinearLayout.VERTICAL);
+              panel.setPadding(dp(16), dp(14), dp(16), dp(14));
+              panel.setBackground(pill(Color.parseColor("#18181B"), 16, Color.parseColor("#3F3F46")));
+              TextView title = new TextView(this);
+              title.setText("2FA & View Controls");
+              title.setTextColor(Color.WHITE);
+              title.setTextSize(13.5f);
+              title.setTypeface(null, Typeface.BOLD);
+              title.setGravity(Gravity.CENTER);
+              title.setPadding(0, 0, 0, dp(10));
+              panel.addView(title);
+              LinearLayout row = new LinearLayout(this);
+              row.setOrientation(LinearLayout.HORIZONTAL);
+              row.setWeightSum(3f);
+              Button btn2faOpt = new Button(this);
+              btn2faOpt.setText("2FA অপশন");
+              btn2faOpt.setTextColor(Color.WHITE);
+              btn2faOpt.setTextSize(10.5f);
+              btn2faOpt.setAllCaps(false);
+              btn2faOpt.setBackground(pill(Color.parseColor("#2563EB"), 10, 0));
+              LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, dp(40), 1f);
+              lp1.setMargins(dp(3), 0, dp(3), 0);
+              btn2faOpt.setLayoutParams(lp1);
+              btn2faOpt.setOnClickListener(v -> {
+                dialog.dismiss();
+                loadUrl("https://accountscenter.instagram.com/password_and_security/two_factor/");
+              });
+              Button btn2faKey = new Button(this);
+              btn2faKey.setText("2FA Key");
+              btn2faKey.setTextColor(Color.WHITE);
+              btn2faKey.setTextSize(10.5f);
+              btn2faKey.setAllCaps(false);
+              btn2faKey.setBackground(pill(Color.parseColor("#7C3AED"), 10, 0));
+              LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, dp(40), 1f);
+              lp2.setMargins(dp(3), 0, dp(3), 0);
+              btn2faKey.setLayoutParams(lp2);
+              btn2faKey.setOnClickListener(v -> {
+                dialog.dismiss();
+                showTotpGeneratorDialog();
+              });
+              Button btnDesk = new Button(this);
+              btnDesk.setText(isDesktopMode ? "মোবাইল মোড" : "ডেস্কটপ মোড");
+              btnDesk.setTextColor(Color.WHITE);
+              btnDesk.setTextSize(10.5f);
+              btnDesk.setAllCaps(false);
+              btnDesk.setBackground(pill(Color.parseColor("#059669"), 10, 0));
+              LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(0, dp(40), 1f);
+              lp3.setMargins(dp(3), 0, dp(3), 0);
+              btnDesk.setLayoutParams(lp3);
+              btnDesk.setOnClickListener(v -> {
+                dialog.dismiss();
+                toggleDesktopMode();
+              });
+              row.addView(btn2faOpt);
+              row.addView(btn2faKey);
+              row.addView(btnDesk);
+              panel.addView(row);
+              dialog.setContentView(panel);
+              if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                dialog.getWindow().setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+                dialog.getWindow().setLayout(dp(300), ViewGroup.LayoutParams.WRAP_CONTENT);
+              }
+              dialog.show();
+            }
+            private void toggleDesktopMode() {
+              isDesktopMode = !isDesktopMode;
+              if (webView != null) {
+                WebSettings s = webView.getSettings();
+                if (isDesktopMode) {
+                  s.setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Safari/537.36");
+                  s.setUseWideViewPort(true);
+                  s.setLoadWithOverviewMode(true);
+                } else {
+                  s.setUserAgentString(ua);
+                  s.setUseWideViewPort(true);
+                  s.setLoadWithOverviewMode(true);
+                }
+                webView.reload();
+              }
+              updateStatus();
+              Toast.makeText(this, isDesktopMode ? "Desktop Mode Enabled" : "Mobile Mode Enabled", Toast.LENGTH_SHORT).show();
+            }
+            private void showTotpGeneratorDialog() {
+              if (isFinishing() || isDestroyed()) return;
+              LinearLayout container = new LinearLayout(this);
+              container.setOrientation(LinearLayout.VERTICAL);
+              container.setPadding(dp(18), dp(14), dp(18), dp(10));
+              EditText secretInput = new EditText(this);
+              secretInput.setHint("Paste Secret Key (Base32)");
+              secretInput.setSingleLine(true);
+              container.addView(secretInput);
+              TextView codeDisplay = new TextView(this);
+              codeDisplay.setText("------");
+              codeDisplay.setTextSize(30f);
+              codeDisplay.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+              codeDisplay.setGravity(Gravity.CENTER);
+              codeDisplay.setPadding(0, dp(12), 0, dp(4));
+              container.addView(codeDisplay);
+              TextView countdownDisplay = new TextView(this);
+              countdownDisplay.setText("Next refresh: 30s");
+              countdownDisplay.setGravity(Gravity.CENTER);
+              container.addView(countdownDisplay);
+              Button copyBtn = new Button(this);
+              copyBtn.setText("Copy Code");
+              copyBtn.setAllCaps(false);
+              container.addView(copyBtn);
+              AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("2FA Key Generator")
+                .setView(container)
+                .setNegativeButton("Close", null)
+                .create();
+              Handler th = new Handler(Looper.getMainLooper());
+              Runnable updater = new Runnable() {
+                @Override public void run() {
+                  long rem = 30 - ((System.currentTimeMillis() / 1000L) % 30);
+                  countdownDisplay.setText("Next refresh: " + rem + "s");
+                  String sec = secretInput.getText().toString().trim();
+                  if (!sec.isEmpty()) {
+                    try { codeDisplay.setText(TotpUtil.generateCode(sec)); }
+                    catch (Exception e) { codeDisplay.setText("Invalid Key"); }
+                  } else {
+                    codeDisplay.setText("------");
+                  }
+                  th.postDelayed(this, 1000L);
+                }
+              };
+              copyBtn.setOnClickListener(v -> {
+                String code = codeDisplay.getText().toString();
+                if (code.matches("\\d{6}")) {
+                  ClipboardManager cb = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                  if (cb != null) cb.setPrimaryClip(ClipData.newPlainText("Instagram 2FA", code));
+                  Toast.makeText(this, "Copied: " + code, Toast.LENGTH_SHORT).show();
+                } else {
+                  Toast.makeText(this, "Enter a valid 2FA key first", Toast.LENGTH_SHORT).show();
+                }
+              });
+              dialog.setOnDismissListener(d -> th.removeCallbacks(updater));
+              dialog.show();
+              th.post(updater);
             }
             private void showSplashScreen() {
               if (startupSplashOverlay == null) return;
@@ -2157,7 +2348,7 @@ jobs:
                 if (isFinishing() || isDestroyed()) return;
                 cm.flush();
                 randomizeFp();
-                webView.getSettings().setUserAgentString(ua);
+                if (!isDesktopMode) webView.getSettings().setUserAgentString(ua);
                 regDocScript();
                 boolean rotated = false;
                 if (proxyPool.size() > 1) {
@@ -2210,7 +2401,7 @@ jobs:
             private void updateStatus() {
               if (txtStatus == null) return;
               String m = M_ONE.equals(runMode) ? "1-Time" : "All-Time", mb = getStatusMbText();
-              String dev = isIOS ? "📱" : "🤖";
+              String dev = isDesktopMode ? "💻" : (isIOS ? "📱" : "🤖");
               if (proxyOn) {
                 String ip = exitIp.isEmpty() ? "Connected" : exitIp;
                 txtStatus.setTextColor(proxyDead ? Color.parseColor("#FF5252") : Color.parseColor("#00E676"));
@@ -2225,20 +2416,20 @@ jobs:
             private String buildSpoofJs() {
               int offFb = -(TimeZone.getTimeZone(curTz).getOffset(System.currentTimeMillis()) / 60000);
               String tz=curTz.replace("'",""), lg=curPrimary.replace("'",""), sl=curIg.replace("'",""), mj=chromeMajor.replace("'",""), fl=chromeFull.replace("'",""), md=model.replace("'","");
-              String plat = isIOS ? "iPhone" : "Linux armv8l";
+              String plat = isDesktopMode ? "Win32" : (isIOS ? "iPhone" : "Linux armv8l");
               String memJs = isIOS
                 ? "try{delete Object.getPrototypeOf(navigator).deviceMemory;}catch(e){try{Object.defineProperty(navigator,'deviceMemory',{get:function(){return undefined;},configurable:true});}catch(e2){}}"
                 : "try{Object.defineProperty(Navigator.prototype,'deviceMemory',{get:function(){return " + spoofMem + ";},configurable:true});}catch(e){}";
               String uadJs = isIOS
                 ? "try{delete Object.getPrototypeOf(navigator).userAgentData;}catch(e){try{Object.defineProperty(navigator,'userAgentData',{get:function(){return undefined;},configurable:true});}catch(e2){}}"
-                : "try{var uad={brands:[{brand:'Chromium',version:'"+mj+"'},{brand:'Google Chrome',version:'"+mj+"'},{brand:'Not_A Brand',version:'24'}],mobile:true,platform:'Android',getHighEntropyValues:function(){return Promise.resolve({architecture:'',bitness:'',brands:this.brands,fullVersionList:[{brand:'Chromium',version:'"+fl+"'},{brand:'Google Chrome',version:'"+fl+"'}],mobile:true,model:'"+md+"',platform:'Android',platformVersion:'14.0.0',uaFullVersion:'"+fl+"'});},toJSON:function(){return{brands:this.brands,mobile:true,platform:'Android'};}};Object.defineProperty(Navigator.prototype,'userAgentData',{get:function(){return uad;},configurable:true});}catch(e){}";
+                : "try{var uad={brands:[{brand:'Chromium',version:'"+mj+"'},{brand:'Google Chrome',version:'"+mj+"'},{brand:'Not_A Brand',version:'24'}],mobile:" + (!isDesktopMode) + ",platform:'" + (isDesktopMode ? "Windows" : "Android") + "',getHighEntropyValues:function(){return Promise.resolve({architecture:'',bitness:'',brands:this.brands,fullVersionList:[{brand:'Chromium',version:'"+fl+"'},{brand:'Google Chrome',version:'"+fl+"'}],mobile:" + (!isDesktopMode) + ",model:'"+md+"',platform:'" + (isDesktopMode ? "Windows" : "Android") + "',platformVersion:'14.0.0',uaFullVersion:'"+fl+"'});},toJSON:function(){return{brands:this.brands,mobile:" + (!isDesktopMode) + ",platform:'" + (isDesktopMode ? "Windows" : "Android") + "'};}};Object.defineProperty(Navigator.prototype,'userAgentData',{get:function(){return uad;},configurable:true});}catch(e){}";
               return "(function(){"
                 + "try{Object.defineProperty(Navigator.prototype,'webdriver',{get:function(){return false;},configurable:true});}catch(e){}"
                 + "try{Object.defineProperty(navigator,'webdriver',{get:function(){return false;},configurable:true});}catch(e){}"
                 + "try{var om=window.matchMedia;window.matchMedia=function(q){if(typeof q==='string'&&/prefers-color-scheme\\s*:\\s*dark/i.test(q)){return{matches:true,media:q,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},onchange:null,dispatchEvent:function(){return false;}};}return om.call(window,q);};}catch(e){}"
                 + "try{if(document&&document.documentElement)document.documentElement.style.colorScheme='dark';}catch(e){}"
                 + "try{Object.defineProperty(Navigator.prototype,'platform',{get:function(){return '" + plat + "';},configurable:true});}catch(e){}"
-                + "try{Object.defineProperty(Navigator.prototype,'maxTouchPoints',{get:function(){return 5;},configurable:true});}catch(e){}"
+                + "try{Object.defineProperty(Navigator.prototype,'maxTouchPoints',{get:function(){return " + (isDesktopMode ? 0 : 5) + ";},configurable:true});}catch(e){}"
                 + "try{Object.defineProperty(Navigator.prototype,'hardwareConcurrency',{get:function(){return " + spoofHW + ";},configurable:true});}catch(e){}"
                 + memJs
                 + "try{if(!window.chrome)Object.defineProperty(window,'chrome',{value:{runtime:{},app:{isInstalled:false},csi:function(){},loadTimes:function(){}},writable:true,configurable:true});}catch(e){}"
