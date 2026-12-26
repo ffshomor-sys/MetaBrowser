@@ -264,7 +264,8 @@ jobs:
               }
               public static UpstreamConfig parse(String raw, Protocol pref) {
                 if (raw == null) return null;
-                String s = raw.trim(); if (s.isEmpty()) return null;
+                String s = raw.replaceAll("[\\u200B-\\u200D\\uFEFF]", "").trim();
+                if (s.isEmpty()) return null;
                 Protocol det = pref != null ? pref : Protocol.AUTO;
                 String lo = s.toLowerCase(Locale.US);
                 if (lo.startsWith("socks5://") || lo.startsWith("socks5h://") || lo.startsWith("socks://")) { det = Protocol.SOCKS5; s = s.substring(s.indexOf("://") + 3); }
@@ -272,19 +273,33 @@ jobs:
                 if (s.endsWith("/")) s = s.substring(0, s.length() - 1);
                 String h = "", u = "", pw = ""; int p = -1;
                 if (s.contains("@")) {
-                  int at = s.lastIndexOf('@'); String au = s.substring(0, at);
-                  String[] ad = s.substring(at + 1).split(":", 2); if (ad.length != 2) return null;
+                  int at = s.lastIndexOf('@'); String au = s.substring(0, at).trim();
+                  String[] ad = s.substring(at + 1).trim().split(":", 2); if (ad.length != 2) return null;
                   h = ad[0].trim(); p = parsePort(ad[1]);
                   int c = au.indexOf(':'); if (c >= 0) { u = au.substring(0, c); pw = au.substring(c + 1); } else u = au;
                 } else {
                   String[] ps = s.split(":", 4); if (ps.length < 2) return null;
-                  h = ps[0].trim(); p = parsePort(ps[1]);
-                  if (ps.length >= 3) u = ps[2].trim();
-                  if (ps.length >= 4) pw = ps[3];
+                  int p1 = parsePort(ps[1]);
+                  int p3 = ps.length == 4 ? parsePort(ps[3]) : -1;
+                  if (p1 > 0 && p1 <= 65535) {
+                    h = ps[0].trim(); p = p1;
+                    if (ps.length >= 3) u = ps[2].trim();
+                    if (ps.length >= 4) pw = ps[3];
+                  } else if (ps.length == 4 && p3 > 0 && p3 <= 65535) {
+                    u = ps[0].trim(); pw = ps[1];
+                    h = ps[2].trim(); p = p3;
+                  } else {
+                    return null;
+                  }
                 }
                 return (h.isEmpty() || p <= 0 || p > 65535) ? null : new UpstreamConfig(h, p, u, pw, det);
               }
-              private static int parsePort(String p) { try { return Integer.parseInt(p.replaceAll("[^0-9]", "")); } catch (Exception e) { return -1; } }
+              private static int parsePort(String p) {
+                try {
+                  String d = p.replaceAll("[^0-9]", "");
+                  return d.isEmpty() ? -1 : Integer.parseInt(d);
+                } catch (Exception e) { return -1; }
+              }
             }
             private static final Pattern IPV4 = Pattern.compile("^((25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(25[0-5]|2[0-4]\\d|[01]?\\d\\d?)$");
             private final ExecutorService exec = Executors.newCachedThreadPool();
@@ -353,7 +368,7 @@ jobs:
                   else if (pr == Protocol.HTTP) { up = openHttp(cfg, tH, tP, isCon, hs, cOut); }
                   else {
                     try { up = openSocks5(cfg, tH, tP, true); cachedProto = Protocol.SOCKS5; finishTun(isCon, lines, up, cOut); }
-                    catch (NotSocks5 ns) { up = openHttp(cfg, tH, tP, isCon, hs, cOut); cachedProto = Protocol.HTTP; }
+                    catch (IOException ns) { up = openHttp(cfg, tH, tP, isCon, hs, cOut); cachedProto = Protocol.HTTP; }
                   }
                 }
                 lastError = "";
@@ -410,7 +425,7 @@ jobs:
               } catch (IOException e) {
                 closeQ(s);
                 if (e instanceof NotSocks5) throw e;
-                if (probe && (e instanceof EOFException || e instanceof SocketTimeoutException)) throw new NotSocks5("Fallback");
+                if (probe) throw new NotSocks5("Fallback");
                 throw e;
               }
             }
@@ -1951,8 +1966,11 @@ jobs:
             private String effectiveProxyCode() { return S_CUST.equals(syncMode) ? proxyCustomCode : curCode; }
             private String applyProxyRegionTag(String tpl, String code) {
               if (tpl == null || code == null || code.isEmpty()) return tpl;
-              String out = replaceTag(tpl, "(?i)((?:-|_)country[-_])([a-zA-Z]{2,3})(?=[-_:]|$)", code);
-              return replaceTag(out, "(?i)((?:-|_)(?:region|cc|loc)[-_])([a-zA-Z]{2,3})(?=[-_:]|$)", code);
+              String out = tpl;
+              out = replaceTag(out, "(?i)((?:-|_|;|=)country[-_=])([a-zA-Z]{2,3})(?=[-_:=;@/]|$)", code);
+              out = replaceTag(out, "(?i)((?:-|_|;|=)(?:region|cc|loc|zone|geo|cn)[-_:=])([a-zA-Z]{2,3})(?=[-_:=;@/]|$)", code);
+              out = replaceTag(out, "(?i)(td-customer-)([a-zA-Z]{2})(?=[-_:=;@/]|$)", code);
+              return out;
             }
             private String replaceTag(String s, String regex, String code) {
               Matcher m = Pattern.compile(regex).matcher(s);
@@ -2332,7 +2350,7 @@ jobs:
                 Proxy jp = new Proxy(Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", port));
                 String ip = "", cc = "";
                 long t0 = System.currentTimeMillis();
-                String[] urls = {"https://ipwho.is/", "https://ipapi.co/json/"};
+                String[] urls = {"https://ipwho.is/", "https://ipapi.co/json/", "https://api.ipify.org?format=json"};
                 for (String u : urls) {
                   if (!ip.isEmpty()) break;
                   try {
@@ -2341,7 +2359,8 @@ jobs:
                     if (c.getResponseCode() == 200) {
                       JSONObject j = new JSONObject(readAll(c.getInputStream()));
                       if (u.contains("ipwho")) { if (j.optBoolean("success")) { ip=j.optString("ip"); cc=j.optString("country_code"); } }
-                      else { ip=j.optString("ip"); cc=j.optString("country_code"); }
+                      else if (u.contains("ipapi")) { ip=j.optString("ip"); cc=j.optString("country_code"); }
+                      else { ip=j.optString("ip"); }
                     }
                     c.disconnect();
                   } catch (Exception ignored) {}
