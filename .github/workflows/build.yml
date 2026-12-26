@@ -367,8 +367,19 @@ jobs:
                   if (pr == Protocol.SOCKS5) { up = openSocks5(cfg, tH, tP, false); finishTun(isCon, lines, up, cOut); }
                   else if (pr == Protocol.HTTP) { up = openHttp(cfg, tH, tP, isCon, hs, cOut); }
                   else {
-                    try { up = openSocks5(cfg, tH, tP, true); cachedProto = Protocol.SOCKS5; finishTun(isCon, lines, up, cOut); }
-                    catch (IOException ns) { up = openHttp(cfg, tH, tP, isCon, hs, cOut); cachedProto = Protocol.HTTP; }
+                    boolean likelyHttp = cfg.host.toLowerCase(Locale.US).contains("thordata")
+                      || cfg.port == 9999 || cfg.port == 8080 || cfg.port == 8000 || cfg.port == 8888 || cfg.port == 3128 || cfg.port == 10000;
+                    if (likelyHttp) {
+                      try { up = openHttp(cfg, tH, tP, isCon, hs, cOut); cachedProto = Protocol.HTTP; }
+                      catch (IOException he) {
+                        String hm = he.getMessage() != null ? he.getMessage() : "";
+                        if (hm.contains("407") || hm.contains("403") || hm.contains("402") || hm.contains("401")) throw he;
+                        up = openSocks5(cfg, tH, tP, true); cachedProto = Protocol.SOCKS5; finishTun(isCon, lines, up, cOut);
+                      }
+                    } else {
+                      try { up = openSocks5(cfg, tH, tP, true); cachedProto = Protocol.SOCKS5; finishTun(isCon, lines, up, cOut); }
+                      catch (IOException ns) { up = openHttp(cfg, tH, tP, isCon, hs, cOut); cachedProto = Protocol.HTTP; }
+                    }
                   }
                 }
                 lastError = "";
@@ -1969,7 +1980,9 @@ jobs:
               String out = tpl;
               out = replaceTag(out, "(?i)((?:-|_|;|=)country[-_=])([a-zA-Z]{2,3})(?=[-_:=;@/]|$)", code);
               out = replaceTag(out, "(?i)((?:-|_|;|=)(?:region|cc|loc|zone|geo|cn)[-_:=])([a-zA-Z]{2,3})(?=[-_:=;@/]|$)", code);
-              out = replaceTag(out, "(?i)(td-customer-)([a-zA-Z]{2})(?=[-_:=;@/]|$)", code);
+              if (out.equals(tpl) && out.toLowerCase(Locale.US).contains("td-customer-") && !out.toLowerCase(Locale.US).contains("-country-")) {
+                out = out.replaceFirst("(td-customer-[A-Za-z0-9_]+)", "$1-country-" + code.toLowerCase(Locale.US));
+              }
               return out;
             }
             private String replaceTag(String s, String regex, String code) {
@@ -2372,8 +2385,10 @@ jobs:
                   if (!proxyOn) { if (onDone != null) onDone.run(); return; }
                   saveBytes();
                   if (fIp.isEmpty()) {
-                    proxyDead = true; exitIp = "Dead/Blocked"; lastPingMs = "";
+                    proxyDead = true;
                     String err = bridge.getLastError();
+                    exitIp = err.isEmpty() ? "Dead/Blocked" : ("Err: " + (err.length() > 32 ? err.substring(0, 32) : err));
+                    lastPingMs = "";
                     updateStatus(); updateFloatingBubbleState();
                     Toast.makeText(this, err.isEmpty() ? "Proxy dead/expired! Direct IP protected." : "Proxy Error: " + err, Toast.LENGTH_LONG).show();
                     if (onDone != null) onDone.run();
