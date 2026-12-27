@@ -1499,7 +1499,7 @@ jobs:
             private static final String K_IDX="country_idx", K_MODE="proxy_mode", K_PROTO="proxy_proto",
                 K_SYNC="country_sync", K_CODE="custom_code", K_PROXY_CODE="proxy_custom_code", K_TPL="proxy_template",
                 K_ACT="proxy_active", K_SAV="data_saver", K_PLAN_MB="proxy_plan_mb", K_USED_B="proxy_used_bytes",
-                K_BUBBLE="mini_bubble_enabled", K_AUTO_CLEAR="auto_clear_on_exit", K_MUTE="splash_muted", K_POOL="proxy_pool", K_POOL_IDX="proxy_pool_idx",
+                K_BUBBLE="mini_bubble_enabled", K_AUTO_CLEAR="auto_clear_on_exit", K_DESKTOP="desktop_mode_enabled", K_MUTE="splash_muted", K_POOL="proxy_pool", K_POOL_IDX="proxy_pool_idx",
                 K_PLAYLIST="splash_playlist_json", K_PLAY_IDX="splash_playlist_idx", K_FB_VER="splash_fb_ver", K_SPLASH_MS="splash_duration_ms",
                 K_ENGINE="browser_engine",
                 M_ALL="ALL_TIME", M_ONE="ONE_TIME", S_AUTO="AUTO", S_CUST="CUSTOM",
@@ -1634,6 +1634,7 @@ jobs:
               planMb = prefs.getFloat(K_PLAN_MB, 0f);
               showMiniBubble = prefs.getBoolean(K_BUBBLE, false);
               autoClearOnExit = prefs.getBoolean(K_AUTO_CLEAR, false);
+              isDesktopMode = prefs.getBoolean(K_DESKTOP, false);
               splashMuted = prefs.getBoolean(K_MUTE, false);
               browserEngine = prefs.getString(K_ENGINE, "Phantom");
 
@@ -1748,10 +1749,22 @@ jobs:
             }
 
             private void buildUaForCurrentProfile() {
-              if ("Quetta".equals(browserEngine)) {
-                ua = "Mozilla/5.0 (Linux; Android 14; " + model + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Mobile Safari/537.36 Quetta/1.0";
+              if (isDesktopMode) {
+                if ("Firefox".equals(browserEngine)) {
+                  ua = "Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0";
+                } else if ("Quetta".equals(browserEngine)) {
+                  ua = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Safari/537.36 Quetta/1.0";
+                } else {
+                  ua = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Safari/537.36";
+                }
               } else {
-                ua = "Mozilla/5.0 (Linux; Android 14; " + model + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Mobile Safari/537.36";
+                if ("Firefox".equals(browserEngine)) {
+                  ua = "Mozilla/5.0 (Android 14; Mobile; rv:131.0) Gecko/131.0 Firefox/131.0";
+                } else if ("Quetta".equals(browserEngine)) {
+                  ua = "Mozilla/5.0 (Linux; Android 14; " + model + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Mobile Safari/537.36 Quetta/1.0";
+                } else {
+                  ua = "Mozilla/5.0 (Linux; Android 14; " + model + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeFull + " Mobile Safari/537.36";
+                }
               }
             }
 
@@ -1898,6 +1911,8 @@ jobs:
 
             private void toggleDesktopMode() {
               isDesktopMode = !isDesktopMode;
+              prefs.edit().putBoolean(K_DESKTOP, isDesktopMode).apply();
+              buildUaForCurrentProfile();
               if (webView != null) {
                 WebSettings s = webView.getSettings();
                 s.setSupportZoom(true);
@@ -1908,10 +1923,11 @@ jobs:
                 s.setUserAgentString(ua);
                 webView.setInitialScale(0);
                 regDocScript();
+                injectJs(webView);
                 webView.reload();
               }
               updateStatus();
-              Toast.makeText(this, isDesktopMode ? "Desktop Viewport Enabled (Android UA Consistent)" : "Mobile Viewport Enabled", Toast.LENGTH_SHORT).show();
+              Toast.makeText(this, isDesktopMode ? "Desktop Mode Enabled (" + browserEngine + ")" : "Mobile Mode Enabled (" + browserEngine + ")", Toast.LENGTH_SHORT).show();
             }
 
             private void showTotpGeneratorDialog() {
@@ -3441,7 +3457,15 @@ jobs:
               int offFb = -(TimeZone.getTimeZone(curTz).getOffset(System.currentTimeMillis()) / 60000);
               String tz=curTz.replace("'",""), lg=curPrimary.replace("'",""), sl=curIg.replace("'",""),
                   mj=chromeMajor.replace("'",""), fl=chromeFull.replace("'",""), md=model.replace("'","");
-              String brandName = "Brave".equals(browserEngine) ? "Brave" : ("Quetta".equals(browserEngine) ? "Quetta" : "Google Chrome");
+              String brandName = "Brave".equals(browserEngine) ? "Brave" : ("Quetta".equals(browserEngine) ? "Quetta" : ("Firefox".equals(browserEngine) ? "Firefox" : "Google Chrome"));
+              String spoofPlatform = isDesktopMode ? "Linux x86_64" : "Linux armv8l";
+              int spoofTouch = isDesktopMode ? 0 : 5;
+              boolean spoofMobile = !isDesktopMode;
+              String spoofUadPlatform = isDesktopMode ? "Linux" : "Android";
+              int spoofScrW = isDesktopMode ? 1920 : scrW;
+              int spoofScrH = isDesktopMode ? 1080 : scrH;
+              int spoofAvailH = isDesktopMode ? 1040 : (scrH - 24);
+              double spoofDpr = isDesktopMode ? 1.0 : (dprX / 10.0);
               return "(function(){"
                   + "var _mask=window.__phMask||(function(){var wm=new WeakMap();var oTS=Function.prototype.toString;"
                   + "Function.prototype.toString=function(){return wm.has(this)?wm.get(this):oTS.call(this);};"
@@ -3452,20 +3476,20 @@ jobs:
                   + "try{Object.defineProperty(Navigator.prototype,'webdriver',{get:_mask(function(){return false;},'get webdriver'),configurable:true});}catch(e){}"
                   + "try{var om=window.matchMedia;var _nm=function matchMedia(q){if(typeof q==='string'&&/prefers-color-scheme\\s*:\\s*dark/i.test(q)){return{matches:true,media:q,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},onchange:null,dispatchEvent:function(){return false;}};}return om.call(window,q);};window.matchMedia=_mask(_nm,'matchMedia');}catch(e){}"
                   + "try{if(document&&document.documentElement)document.documentElement.style.colorScheme='dark';}catch(e){}"
-                  + "try{Object.defineProperty(Navigator.prototype,'platform',{get:_mask(function(){return 'Linux armv8l';},'get platform'),configurable:true});}catch(e){}"
-                  + "try{Object.defineProperty(Navigator.prototype,'maxTouchPoints',{get:_mask(function(){return 5;},'get maxTouchPoints'),configurable:true});}catch(e){}"
+                  + "try{Object.defineProperty(Navigator.prototype,'platform',{get:_mask(function(){return '" + spoofPlatform + "';},'get platform'),configurable:true});}catch(e){}"
+                  + "try{Object.defineProperty(Navigator.prototype,'maxTouchPoints',{get:_mask(function(){return " + spoofTouch + ";},'get maxTouchPoints'),configurable:true});}catch(e){}"
                   + "try{Object.defineProperty(Navigator.prototype,'hardwareConcurrency',{get:_mask(function(){return " + spoofHW + ";},'get hardwareConcurrency'),configurable:true});}catch(e){}"
                   + "try{Object.defineProperty(Navigator.prototype,'deviceMemory',{get:_mask(function(){return " + spoofMem + ";},'get deviceMemory'),configurable:true});}catch(e){}"
                   + "try{if(!window.chrome)Object.defineProperty(window,'chrome',{value:{runtime:{},app:{isInstalled:false},csi:_mask(function(){},'csi'),loadTimes:_mask(function(){},'loadTimes')},writable:true,configurable:true});}catch(e){}"
                   + "try{var _br=[{brand:'Chromium',version:'"+mj+"'},{brand:'"+brandName+"',version:'"+mj+"'},{brand:'Not_A Brand',version:'24'}];"
                   + "var _fvl=[{brand:'Chromium',version:'"+fl+"'},{brand:'"+brandName+"',version:'"+fl+"'},{brand:'Not_A Brand',version:'24.0.0.0'}];"
-                  + "var uad={brands:_br,mobile:true,platform:'Android',"
-                  + "getHighEntropyValues:_mask(function getHighEntropyValues(){return Promise.resolve({architecture:'',bitness:'',brands:_br,fullVersionList:_fvl,mobile:true,model:'"+md+"',platform:'Android',platformVersion:'14.0.0',uaFullVersion:'"+fl+"'});},'getHighEntropyValues'),"
-                  + "toJSON:_mask(function toJSON(){return{brands:_br,mobile:true,platform:'Android'};},'toJSON')};"
+                  + "var uad={brands:_br,mobile:"+spoofMobile+",platform:'"+spoofUadPlatform+"',"
+                  + "getHighEntropyValues:_mask(function getHighEntropyValues(){return Promise.resolve({architecture:'"+(isDesktopMode?"x86":"")+"',bitness:'"+(isDesktopMode?"64":"")+"',brands:_br,fullVersionList:_fvl,mobile:"+spoofMobile+",model:'"+(isDesktopMode?"":md)+"',platform:'"+spoofUadPlatform+"',platformVersion:'"+(isDesktopMode?"6.5.0":"14.0.0")+"',uaFullVersion:'"+fl+"'});},'getHighEntropyValues'),"
+                  + "toJSON:_mask(function toJSON(){return{brands:_br,mobile:"+spoofMobile+",platform:'"+spoofUadPlatform+"'};},'toJSON')};"
                   + "Object.defineProperty(Navigator.prototype,'userAgentData',{get:_mask(function(){return uad;},'get userAgentData'),configurable:true});}catch(e){}"
-                  + "try{var scr={width:" + scrW + ",height:" + scrH + ",availWidth:" + scrW + ",availHeight:" + (scrH - 24) + ",colorDepth:24,pixelDepth:24};"
+                  + "try{var scr={width:" + spoofScrW + ",height:" + spoofScrH + ",availWidth:" + spoofScrW + ",availHeight:" + spoofAvailH + ",colorDepth:24,pixelDepth:24};"
                   + "for(var k in scr){try{Object.defineProperty(screen,k,{get:_mask((function(v){return function(){return v;};})(scr[k]),'get '+k),configurable:true});}catch(e){}}"
-                  + "Object.defineProperty(window,'devicePixelRatio',{get:_mask(function(){return " + (dprX / 10.0) + ";},'get devicePixelRatio'),configurable:true});}catch(e){}"
+                  + "Object.defineProperty(window,'devicePixelRatio',{get:_mask(function(){return " + spoofDpr + ";},'get devicePixelRatio'),configurable:true});}catch(e){}"
                   + "try{var cn={effectiveType:'4g',rtt:50,downlink:10,saveData:false,onchange:null,addEventListener:function(){},removeEventListener:function(){}};"
                   + "Object.defineProperty(Navigator.prototype,'connection',{get:_mask(function(){return cn;},'get connection'),configurable:true});}catch(e){}"
                   + "try{Object.defineProperty(Navigator.prototype,'language',{get:_mask(function(){return '"+lg+"';},'get language'),configurable:true});"
@@ -3520,6 +3544,7 @@ jobs:
 
             @Override protected void onResume() {
               super.onResume();
+              autoClearOnExit = prefs.getBoolean(K_AUTO_CLEAR, false);
               if (webView != null) { webView.onResume(); webView.resumeTimers(); }
             }
 
